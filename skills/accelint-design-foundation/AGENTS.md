@@ -1,35 +1,37 @@
 # Accelint Design Foundation
 
 > **Note:**
-> This document is mainly for agents and LLMs to follow when styling components with `@accelint/design-foundation` or `@accelint/design-toolkit`. Humans may also find it useful, but guidance here is optimized for automation and consistency by AI-assisted workflows.
+> This document is mainly for agents and LLMs styling with `@accelint/design-foundation` or `@accelint/design-toolkit` (DTK). Guidance is optimized for automation and consistency.
 
 ---
 
 ## Abstract
 
-Quick-reference guide for styling with Accelint's opinionated Tailwind implementation. This guide provides token catalogs, spacing scales, and variant patterns organized for progressive disclosure. Each rule includes one-line summaries with links to detailed examples in the `references/` folder.
+Quick reference for Accelint's opinionated Tailwind 4 implementation: tokens, spacing, variants, layers, theming, and animation. Each section links to a reference with full detail. Standard Tailwind and CSS knowledge is assumed.
 
-**Token efficiency principle:** This guide assumes Claude knows standard Tailwind and CSS concepts. Focus is on what's different about Design Foundation's opinionated approach: semantic tokens vs raw colors, semantic spacing vs numeric, outlines vs borders, data attributes vs arbitrary variants.
+Exact package versions live only in [references/compatibility.md](references/compatibility.md). Check it before applying version-gated guidance.
 
 ---
 
 ## How to Use This Guide
 
-1. **Start here**: Scan the quick reference to identify relevant tokens and patterns
-2. **Load references as needed**: Click through to detailed catalogs only when implementing
-3. **Progressive loading**: Each reference file is self-contained with complete examples
-
-This structure minimizes context usage while providing complete implementation guidance when needed.
+1. **Start here**: scan for the relevant token or pattern.
+2. **Load references as needed**: open a detailed file only when implementing.
+3. **Verify names against source** when a token, variant, or slot is not listed here.
 
 ---
 
 ## Quick Reference
 
-- [1.1 Color Tokens](#11-color-tokens) - Semantic tokens for backgrounds, text, icons, outlines
-- [1.2 Spacing Scale](#12-spacing-scale) - Seven-step semantic scale (xxs through xxl)
-- [1.3 Variant System](#13-variant-system) - Data attribute variants for component states
-- [1.4 CSS Layer Structure](#14-css-layer-structure) - Layer hierarchy for custom component styles
-- [1.5 Typography & Shadows](#15-typography--shadows) - Text sizing and elevation scales
+- [1.1 Color Tokens](#11-color-tokens)
+- [1.2 Spacing Scale](#12-spacing-scale)
+- [1.3 Variant System](#13-variant-system)
+- [1.4 CSS Layer Structure](#14-css-layer-structure)
+- [1.5 Typography and Shadows](#15-typography-and-shadows)
+- [1.6 Theming](#16-theming)
+- [1.7 Animation](#17-animation)
+- [2. Key Patterns](#2-key-patterns)
+- [3. Migration](#3-migration)
 
 ---
 
@@ -37,15 +39,15 @@ This structure minimizes context usage while providing complete implementation g
 
 ### 1.1 Color Tokens
 
-Semantic tokens that adapt to light/dark themes automatically. Never use raw Tailwind colors or manual theme handling.
+Semantic tokens resolve through CSS `light-dark()`, so they follow the active mode with no extra classes. Never use raw Tailwind colors or manual theme logic.
 
-**Token categories:**
 ```
-bg-*       Backgrounds (surface-default, surface-raised, interactive-bold, info-muted, critical-muted)
-fg-*       Text (primary-bold, primary-muted, inverse-bold, accent-primary-bold, critical-bold)
-icon-*     Icons (inherits from fg-*, uses same token names)
-outline-*  Outlines/borders (interactive, static, info-bold, critical-bold, advisory-bold)
-shadow-*   Elevation (elevation-raised-muted, elevation-raised-bold, elevation-overlay-muted)
+bg-*       Backgrounds. Surfaces: surface-default, surface-muted, surface-raised, surface-overlay.
+           Others: interactive-*, accent-primary-*, info-*, advisory-*, normal-*, serious-*, critical-* (bold, hover, pressed, muted)
+fg-*       Text: primary-bold, primary-muted, inverse-bold, inverse-muted, disabled, accent-primary-*, status-*
+icon-*     Icons. Resolves the same names as fg-* (icon-primary-bold)
+outline-*  Outlines: interactive (+hover, pressed, disabled), static, accent-primary-*, mono-bold-*, status-*
+shadow-*   Elevation: elevation-raised-muted, elevation-raised-bold, elevation-overlay-muted, elevation-overlay-bold
 ```
 
 **Common patterns:**
@@ -53,11 +55,8 @@ shadow-*   Elevation (elevation-raised-muted, elevation-raised-bold, elevation-o
 // Card
 bg-surface-default outline-1 outline-interactive shadow-elevation-raised-muted
 
-// Primary button
+// Primary action
 bg-interactive-bold fg-inverse-bold
-
-// Body text
-fg-primary-bold
 
 // Link
 fg-accent-primary-bold
@@ -66,177 +65,128 @@ fg-accent-primary-bold
 bg-info-muted outline-1 outline-info-bold
 ```
 
-[View complete token catalog](references/token-reference.md)
+[View token catalog](references/token-reference.md)
 
 ### 1.2 Spacing Scale
 
-Eight-step semantic scale (strongly preferred). Numeric classes available as fallback with 1:1 relationship (p-1 = 1px).
+Eight named steps plus `none`, fixed in pixels. Semantic names are preferred for consistency.
 
-**Scale:** `xxs` → `xs` → `s` → `m` → `l` → `xl` → `xxl` → `oversized`
+| Step | `xxs` | `xs` | `s` | `m` | `l` | `xl` | `xxl` | `oversized` |
+|------|-------|------|-----|-----|-----|------|-------|-------------|
+| px | 2 | 4 | 8 | 12 | 16 | 24 | 40 | 80 |
 
-**Classes:**
-- Padding: `p-m`, `px-s`, `py-xs`, `pt-l`, `p-oversized`
-- Margin: `m-l`, `mx-m`, `my-s`, `mb-xl`, `m-oversized`
-- Gap: `gap-m`, `gap-x-s`, `gap-y-l`, `gap-oversized`
-- Space: `space-x-s`, `space-y-m`, `space-y-oversized`
+Classes: `p-m`, `px-s`, `m-l`, `gap-xs`, `space-y-m`, `size-l`. Numeric classes are 1:1 pixels (`--spacing: 1px`, so `p-1` is 1px). Use them only for non-conforming designs.
 
-**Common usage:**
-```tsx
-// ✅ Preferred - semantic scale
-// Standard button: px-m py-xs
-// Card padding: p-m
-// Form field gaps: space-y-m
-// Button group: gap-s
-
-// ⚠️  Rare fallback - numeric (1:1 px)
-// Non-conforming: p-13 (13px exactly)
-```
-
-**Numeric fallback:** Design foundation implements `--spacing: 1px;` so `p-1` = 1px (NOT 4px). Use only for non-conforming designs.
-
-[View spacing scale details](references/spacing-scale.md)
+[View spacing details](references/spacing-scale.md)
 
 ### 1.3 Variant System
 
-Data attributes for component variants instead of arbitrary Tailwind variants.
+Data-attribute variants are defined in Foundation and used through `@variant` in CSS modules.
 
-**Common variants:**
 ```tsx
-data-color="info|success|warning|danger|primary|secondary"
-data-size="small|medium|large"
-data-state="active|inactive|disabled|loading|error"
-data-layout="horizontal|vertical|grid|stack"
-data-position="top|right|bottom|left|center"
+data-color="info|mono-muted|mono-bold|accent|advisory|normal|serious|critical"
+data-size="xsmall|small|medium|large|xlarge"
+data-layout="grid|stack|inline"
+data-orientation="horizontal|vertical"
+data-elevation="raised|overlay"
+data-placement | data-extend | data-push = "left|right|top|bottom"
+data-selection-mode="single|multiple"
 ```
 
-**Usage:**
-```tsx
-<Button data-color="primary" data-size="large">Submit</Button>
-<Alert data-color="warning" data-state="active">Warning</Alert>
-<Badge data-color="success" data-size="small">New</Badge>
-```
-
-**React Aria states:** Components also get `data-hovered`, `data-pressed`, `data-focused`, `data-selected` automatically.
+State variants map React Aria and native states: `hover`, `focus`, `focus-visible`, `pressed`, `selected`, `disabled`, `enabled`, `invalid`, `required`, `open`, `closed`, `expanded`, `entering`, `exiting`, `dragging`, `pending`, `empty`, and others. There is no generic `data-state` attribute and no `success`, `warning`, `danger`, `primary`, or `secondary` color value.
 
 [View variant catalog](references/variant-system.md)
 
 ### 1.4 CSS Layer Structure
 
-Custom CSS must use layer hierarchy for predictable specificity.
-
-**Layers:**
-```css
-@layer components.l1 { /* Base component styles */ }
-@layer components.l2 { /* Variant styles */ }
-@layer components.l3 { /* State styles */ }
+```
+@layer theme, base, components, components.l1, components.l2, components.l3, components.l4, components.l5, utilities;
 ```
 
-Lower numbers = lower specificity. Use l1 for base, l2 for variants, l3 for states.
+Higher numbers win. Put a component in the layer matching its composition depth: leaf components in `l1`, wrappers of `l1` components in `l2`, and so on. Variants and states stay in the component's own layer via `@variant`.
 
-### 1.5 Typography & Shadows
+### 1.5 Typography and Shadows
 
-**Typography scale:**
 ```
-text-body-xxs     Tiny body text
-text-body-xs      Extra small body
-text-body-s       Small body text
-text-body-m       Medium body text (default)
-text-body-l       Large body text
-
-text-header-xs    Extra small headers
-text-header-s     Small headers
-text-header-m     Medium headers
-text-header-l     Large headers
-text-header-xl    Extra large headers
-text-header-xxl   Huge headers
-
-text-button-xs    Extra small button text
-text-button-s     Small button text
-text-button-m     Medium button text
-text-button-l     Large button text
+text-body-{xxs|xs|s|m|l}        text-header-{xs|s|m|l|xl|xxl}        text-button-{xs|s|m|l}
+shadow-elevation-{raised|overlay}-{muted|bold}
 ```
 
-Each size includes coordinated font-size, line-height, letter-spacing, font-weight.
+Each text size sets font size, weight, letter spacing, and line height together.
 
-**Shadow scale:**
-```
-shadow-elevation-raised-muted     Subtle raised elevation (cards)
-shadow-elevation-raised-bold      Prominent raised elevation
-shadow-elevation-overlay-muted    Subtle overlay elevation (popovers)
-shadow-elevation-overlay-bold     Prominent overlay elevation (modals)
-```
+### 1.6 Theming
+
+- Tokens use `light-dark()` and Foundation sets `color-scheme` on `*` through the `light` and `dark` variants.
+- DTK's `ThemeProvider` (`@accelint/design-toolkit/providers/theme-provider`) sets `color-scheme` and the `dark`/`light` class on `<html>`.
+- Custom themes override color tokens only, inside `@layer theme`.
+
+### 1.7 Animation
+
+Tokens: `--animation-duration-{instant|fast|normal|slow}` (0, 80, 160, 320 ms) and `--animation-easing-{standard|decelerate|accelerate}`. Built-in utilities: `animate-fade-enter`, `animate-fade-exit`. Wrap in `motion-safe:`.
 
 ---
 
 ## 2. Key Patterns
 
-### Pattern: Outline vs Border
+### Outline vs Border
 
-**Use outlines, not borders.** Outlines don't affect element dimensions, preventing layout shifts.
+Use outlines. They do not change element dimensions. Use borders only when the edge must take layout space.
 
 ```tsx
-// ✅ Correct - outline doesn't add to size
-<button className="outline-2 outline-interactive px-m py-xs">
-  Click
-</button>
+// Correct
+<button className="outline-2 outline-interactive px-m py-xs" />
 
-// ❌ Wrong - border adds to dimensions
-<button className="border-2 border-blue-500 px-m py-xs">
-  Click
-</button>
+// Wrong
+<button className="border-2 border-blue-500 px-m py-xs" />
 ```
 
-**Exception:** Use borders only when the border must participate in layout (table cells, explicit separators).
-
-### Pattern: Automatic Theming
-
-**Never use manual theme handling.** Semantic tokens adapt automatically.
+### Automatic Theming
 
 ```tsx
-// ✅ Correct - automatic theming
-<div className="bg-surface-default fg-primary-bold">
-  Content
-</div>
+// Correct
+<div className="bg-surface-default fg-primary-bold" />
 
-// ❌ Wrong - manual theme logic
-<div className={theme === 'dark' ? 'bg-gray-900 text-white' : 'bg-white text-black'}>
-  Content
-</div>
+// Wrong
+<div className={theme === 'dark' ? 'bg-gray-900 text-white' : 'bg-white text-black'} />
 ```
 
-### Pattern: Semantic vs Primitive
+### Semantic Before Primitive
 
-**Use semantic tokens in components, never primitives.**
+Use semantic tokens in components. `domain-*` and `primitive-*` are an escape hatch for designs that exceed the system, not a default.
 
-Primitives (`--primitive-neutral-50`) are for theme definitions only. Components use semantic tokens (`bg-surface-default`) that map to primitives.
+### Overriding DTK Components
 
-### Pattern: Overriding Design Toolkit Components
-
-**Use `className` or `classNames` props, not custom CSS files.**
+`className` styles the root. `classNames` is an object keyed by slot (DTK 12+). Slot names are component-specific.
 
 ```tsx
-// ✅ Correct - use provided props
-<DesignToolkitButton
-  className="custom-override"
-  classNames={{ icon: 'icon-override' }}
->
-  Action
-</DesignToolkitButton>
+<Dialog classNames={{ overlay: styles.overlay, dialog: styles.dialog }} />
+```
+
+### Conditional Classes
+
+```tsx
+import { clsx } from '@accelint/design-foundation/lib/utils';
 ```
 
 ---
 
-## 3. Migration from Vanilla Tailwind
+## 3. Migration
 
-**Quick conversion:**
+### From vanilla Tailwind
 
 | Vanilla Tailwind | Design Foundation |
 |------------------|-------------------|
 | `bg-gray-100` | `bg-surface-default` |
 | `text-gray-900` | `fg-primary-bold` |
-| `p-4` | `p-m` |
-| `gap-2` | `gap-xs` |
+| `p-4` (16px) | `p-l` |
+| `gap-2` (8px) | `gap-s` |
 | `border-2 border-gray-300` | `outline-2 outline-interactive` |
-| `dark:bg-gray-900` | Remove - automatic with tokens |
+| `dark:bg-gray-900` | Remove, tokens adapt |
 
-[View complete migration guide](references/migration-guide.md)
+Pixel-equivalent mapping: vanilla `p-4` is 16px, so use `p-l`. Do not map by position in the scale.
+
+### From Design System (DS) to DTK
+
+Use the strangler pattern: add DTK next to DS, stop adding Vanilla Extract styles, replace components feature by feature, then remove DS. Token mappings and the full process are in the migration guide.
+
+[View migration guide](references/migration-guide.md)

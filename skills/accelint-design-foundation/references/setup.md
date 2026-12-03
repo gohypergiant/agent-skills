@@ -17,25 +17,9 @@ export default {
 };
 ```
 
-**What it does:** The `@accelint/postcss-tailwind-css-modules` plugin fixes named group selectors (like `group-hover/button:`) and @variant selectors in CSS module files.
+**What it does:** The `@accelint/postcss-tailwind-css-modules` plugin supports the project's CSS-module processing, including named `group/` and `peer/` patterns. Foundation's custom `@variant` definitions still come from the referenced stylesheet.
 
-**Without it:** Named groups and @variant selectors fail to resolve, causing build errors or non-functional styles.
-
-**Example of what breaks without the plugin:**
-
-```css
-/* This won't work without the plugin */
-.container {
-  @variant group-hover/button {
-    @apply bg-surface-hover;
-  }
-}
-
-/* This also won't work */
-.item {
-  @apply group-hover/button:opacity-50;
-}
-```
+Use the plugin when the project uses CSS modules with the Accelint Tailwind setup. Check the installed plugin's release notes for behavior changes instead of assuming every variant or named group requires a custom Foundation variant.
 
 ### 2. CSS Module @reference Directive (Required)
 
@@ -67,7 +51,7 @@ export default {
 
 **What it does:** Imports design system tokens, utilities, and variant definitions into the CSS module scope.
 
-**Without it:** Semantic tokens (`bg-surface-default`), @variant blocks, and @layer directives are undefined, causing "unknown variable" errors.
+**Without it:** Foundation utilities and custom variants may not resolve in the CSS-module pipeline. `@layer` itself is standard CSS and does not require `@reference`.
 
 ### 3. Package.json Imports (Optional - If Custom Entrypoint)
 
@@ -126,6 +110,48 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
 **Why first:** Design system styles must load before component styles for correct cascade.
 
+**Overriding existing tokens:** adding new custom tokens in `@theme` is fine. To change an existing Foundation token, override color tokens only, inside `@layer theme` with the `light` and `dark` variants. Overriding spacing, type, radius, or shadow tokens is discouraged because DTK components are built against them.
+
+```css
+@layer theme {
+  :root {
+    @variant light { --fg-accent-primary-bold: #0b57d0; }
+    @variant dark { --fg-accent-primary-bold: #8ab4f8; }
+  }
+}
+```
+
+### 5. DTK Projects (Design Toolkit)
+
+DTK 12 does not export a `./styles` subpath, though it still exports component and provider subpaths. Import the Foundation stylesheet. DTK 12 ships component styles in CSS modules; `@source` is optional and should be added only when a custom scanning setup needs it:
+
+```css
+@import '@accelint/design-foundation/styles';
+
+/* Optional only for a custom scanning setup; adjust to the installed package layout. */
+@source '../../node_modules/@accelint/design-toolkit';
+```
+
+Requirements: React 19, Tailwind 4.1 or later, and DTK's peer dependencies (including `react-aria-components` and `zod`). Check the peer list in the installed DTK `package.json`; TypeScript is a development-toolchain choice, not a DTK peer dependency.
+
+Wrap the app in the theme provider:
+
+```tsx
+'use client';
+
+import { ThemeProvider } from '@accelint/design-toolkit/providers/theme-provider';
+
+export function Providers({ children }: { children: React.ReactNode }) {
+  return <ThemeProvider defaultMode="dark">{children}</ThemeProvider>;
+}
+```
+
+The provider sets `color-scheme` and a `dark` or `light` class on `<html>` after hydration. Semantic tokens use CSS `light-dark()` (Foundation 3.2+), so they follow `color-scheme`. Props: `defaultMode` (`'dark'` by default), `onChange`, and `overrides` for the `useTheme().tokens` object. `overrides` does not rewrite CSS variables used by utility classes. The context exposes `mode`, `tokens`, and `toggleMode(mode)`. Without the provider or an equivalent manual class, CSS resolves the browser's default scheme.
+
+### 6. Deprecated Build Helpers
+
+Foundation's `lib/vite`, `lib/webpack`, and `lib/css` are deprecated. Use `@accelint/postcss-tailwind-css-modules` (section 1) instead.
+
 ## Setup Verification Checklist
 
 ```
@@ -134,6 +160,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 [ ] If custom entrypoint: package.json has imports field pointing to it
 [ ] If custom entrypoint: globals.css imports @accelint/design-foundation/styles
 [ ] CSS entrypoint (custom or design-foundation) imported first in root layout
+[ ] DTK projects: add @source only if the app's scanning setup needs it
+[ ] DTK projects: app wrapped in ThemeProvider
+[ ] Theme overrides are color-only and inside @layer theme
 ```
 
 ## Common Setup Issues

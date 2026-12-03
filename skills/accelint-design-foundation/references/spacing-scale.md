@@ -12,15 +12,19 @@ Eight steps from extra-extra-small to oversized.
 
 ## Key Principle
 
-**Think semantic meaning, not pixel values.**
+**Use the semantic names. The values are fixed.**
 
-The spacing scale is contextual. `m` means "medium for this context", not a specific pixel value. A medium gap between buttons is different from medium padding inside a card.
+Each step is a fixed pixel size from `src/tokens/tokens.css`. Choosing by name keeps spacing consistent and lets the system change a step in one place, but a step does not change value by context.
+
+| Step | `none` | `xxs` | `xs` | `s` | `m` | `l` | `xl` | `xxl` | `oversized` |
+|------|--------|-------|------|-----|-----|-----|------|-------|-------------|
+| Value | unset | 2px | 4px | 8px | 12px | 16px | 24px | 40px | 80px |
 
 ## Spacing System Architecture
 
 **Strong preference: Semantic scale**
 - Use `p-m`, `gap-s`, `mb-l` for design system consistency
-- Provides contextual, meaningful spacing that adapts to use case
+- Gives named, consistent steps shared across components
 
 **Fallback: Numeric classes (rare)**
 - Design foundation implements `--spacing: 1px;` for numeric classes
@@ -42,7 +46,7 @@ The spacing scale is contextual. `m` means "medium for this context", not a spec
 
 /* ❌ Wrong - using numeric when semantic exists */
 .button {
-  @apply px-16 py-8; /* Should use px-m py-xs */
+  @apply px-16 py-8; /* Should use px-l py-s */
 }
 ```
 
@@ -159,7 +163,7 @@ space-y-oversized
 
 // Nested card with tighter spacing
 <div className="p-l">
-  <div className="p-s bg-surface-secondary">
+  <div className="p-s bg-surface-muted">
     Nested content
   </div>
 </div>
@@ -274,21 +278,24 @@ space-y-oversized
 ### Vanilla Tailwind → Design Foundation (Semantic - Preferred)
 
 ```
-p-1  → p-xxs   (vanilla 4px  → use semantic)
-p-2  → p-xs    (vanilla 8px  → use semantic)
-p-3  → p-s     (vanilla 12px → use semantic)
-p-4  → p-m     (vanilla 16px → use semantic)
-p-6  → p-l     (vanilla 24px → use semantic)
-p-8  → p-xl    (vanilla 32px → use semantic)
-p-12 → p-xxl   (vanilla 48px → use semantic)
+Map by pixel equivalence, not by position in the scale. Vanilla Tailwind is 4px per unit, so:
 
-gap-2 → gap-xs
-gap-4 → gap-m
-gap-6 → gap-l
+p-1  (4px)  → p-xs
+p-2  (8px)  → p-s
+p-3  (12px) → p-m
+p-4  (16px) → p-l
+p-6  (24px) → p-xl
+p-10 (40px) → p-xxl
+p-20 (80px) → p-oversized
 
-m-4  → m-m
-m-8  → m-l
-m-12 → m-xl
+gap-2 (8px)  → gap-s
+gap-4 (16px) → gap-l
+gap-6 (24px) → gap-xl
+
+m-4 (16px) → m-l
+m-6 (24px) → m-xl
+
+Vanilla values with no exact step (p-5 is 20px, p-8 is 32px, p-12 is 48px) need a design decision: use the nearest step, or a numeric fallback such as p-20 only when the design requires the exact value.
 ```
 
 ### Numeric Classes in Design Foundation (1:1 Relationship - Rare Fallback)
@@ -315,11 +322,11 @@ p-13 = 13px  (not 52px)
 
 // ❌ Wrong - using numeric when semantic exists
 <div className="p-16">
-  {/* Should use p-m */}
+  {/* 16px exists as p-l */}
 </div>
 ```
 
-**Important:** Don't think in pixels with semantic scale. The semantic scale may map to different values in different contexts or future versions.
+**Important:** Choose by name for consistency, but know the pixels when matching a design: 12px is `m`, 16px is `l`. Verify values in `src/tokens/tokens.css` after a Foundation major upgrade.
 
 ## Combining Spacing
 
@@ -349,8 +356,8 @@ p-13 = 13px  (not 52px)
 // ❌ Wrong - using numeric when semantic exists
 <button className="px-16 py-8">Click</button>
 
-// ✅ Correct - semantic scale
-<button className="px-m py-xs">Click</button>
+// ✅ Correct - semantic scale (16px / 8px)
+<button className="px-l py-s">Click</button>
 
 // ⚠️  Acceptable but rare - numeric for non-conforming design
 <button className="px-17 py-9">

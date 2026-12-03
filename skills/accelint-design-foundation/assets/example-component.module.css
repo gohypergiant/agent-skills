@@ -2,13 +2,17 @@
  * user-card.module.css
  *
  * Demonstrates correct patterns:
+ * - @reference so tokens and @variant resolve in CSS modules
  * - @layer for specificity control
+ * - Animation tokens wrapped in a reduced-motion check
  * - Single @apply per rule (enables IDE plugin support)
  * - @variant blocks for conditional styling (not attribute selectors)
  * - Semantic tokens that adapt to theme automatically
  */
 
-/* Base component styles */
+@reference '@accelint/design-foundation/styles';
+
+/* Base component styles. A leaf component lives in components.l1. */
 @layer components.l1 {
   .card {
     @apply bg-surface-default outline-1 outline-interactive shadow-elevation-raised-muted p-m;
@@ -43,13 +47,20 @@
     @apply px-m py-xs;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .primaryButton,
+    .dangerButton {
+      transition: opacity var(--animation-duration-fast) var(--animation-easing-standard);
+    }
+  }
+
   .badge {
     @apply px-s py-xxs text-body-s;
   }
 }
 
-/* Variant styles - higher layer for proper cascade */
-@layer components.l2 {
+/* Variants of the same component stay in the component's own layer. */
+@layer components.l1 {
   /* ✅ Correct - @variant blocks for size variants */
   .card {
     @variant size-small {
@@ -102,8 +113,8 @@
   }
 }
 
-/* State styles - highest layer */
-@layer components.l3 {
+/* State variants also stay in the same layer. Use a higher layer only for components that wrap other components. */
+@layer components.l1 {
   /* React Aria provides data-hovered, data-pressed automatically */
   .primaryButton,
   .dangerButton {
@@ -156,9 +167,9 @@
  *   @apply p-4 gap-2;
  * }
  *
- * ✅ Correct - semantic spacing scale:
+ * ✅ Correct - semantic spacing scale (16px, 8px):
  * .card {
- *   @apply p-m gap-xs;
+ *   @apply p-l gap-s;
  * }
  *
  *

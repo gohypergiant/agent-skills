@@ -7,10 +7,10 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 | Aspect | Vanilla Tailwind | Design Foundation |
 |--------|------------------|-------------------|
 | **Colors** | `bg-gray-100`, `text-blue-500` | `bg-surface-default`, `fg-primary-bold` |
-| **Spacing** | `p-4`, `gap-6`, `m-8` | `p-m`, `gap-l`, `m-xl` |
+| **Spacing** | `p-4`, `gap-6`, `m-4` | `p-l`, `gap-xl`, `m-l` |
 | **Borders** | `border-2 border-gray-300` | `outline-2 outline-interactive` |
 | **Themes** | `dark:bg-gray-900` | Automatic with semantic tokens |
-| **Variants** | Arbitrary `hover:[&>svg]:opacity-50` | Data attributes `data-color="info"` |
+| **Variants** | Arbitrary `hover:[&>svg]:opacity-50` | Defined variants: `data-color="info"` with `@variant color-info` |
 
 ## Step-by-Step Migration
 
@@ -33,8 +33,8 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 ```
 
 **Strategy:**
-1. `bg-white/bg-gray-*` → `bg-surface-*` (default, secondary, tertiary)
-2. `text-gray-*` → `fg-primary-*` (bold, default, subtle)
+1. `bg-white/bg-gray-*` → `bg-surface-*` (`default`, `muted`, `raised`, or `overlay`)
+2. `text-gray-*` → `fg-primary-*` (`bold` or `muted`)
 3. `text-blue-*` (interactive) → `fg-accent-primary-bold`
 4. `border-*` → `outline-*`
 
@@ -54,11 +54,11 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 
 **After (Design Foundation):**
 ```tsx
-<button className="px-m py-xs">
+<button className="px-xl py-s">
   Click
 </button>
 
-<div className="p-m gap-xs">
+<div className="p-l gap-s">
   <Card />
   <Card />
 </div>
@@ -119,7 +119,7 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 
 **Why:** Outlines don't affect element dimensions, making layouts more predictable.
 
-### Step 5: Replace Arbitrary Variants with Data Attributes
+### Step 5: Replace Arbitrary Variants with Defined Variants
 
 **Before (Vanilla Tailwind):**
 ```tsx
@@ -129,9 +129,18 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 </Button>
 ```
 
-**After (Design Foundation):**
+**After (Design Foundation):** move the styling into a CSS module and use defined variants.
+```css
+@layer components.l1 {
+  .action {
+    @variant selected {
+      @apply bg-interactive-bold fg-inverse-bold;
+    }
+  }
+}
+```
 ```tsx
-<Button data-state="active" data-color="primary">
+<Button className={styles.action} data-selected={isActive || undefined}>
   <Icon />
   Action
 </Button>
@@ -139,11 +148,14 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 
 **Or with conditional classes:**
 ```tsx
+import { clsx } from '@accelint/design-foundation/lib/utils';
+
 <Button className={clsx(isActive && 'bg-surface-raised')}>
-  <Icon className={clsx(isHovered && 'opacity-50')} />
   Action
 </Button>
 ```
+
+Valid `data-color` values are `info`, `mono-muted`, `mono-bold`, `accent`, `advisory`, `normal`, `serious`, `critical`. See [variant-system.md](variant-system.md).
 
 ### Step 6: Remove Default Tailwind Assumptions
 
@@ -182,11 +194,11 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 
 **After:**
 ```tsx
-<button className="bg-interactive-bold fg-inverse-bold px-m py-xs" data-color="primary">
+<button className="bg-interactive-bold fg-inverse-bold px-xl py-s">
   Primary
 </button>
 
-<button className="outline-2 outline-interactive fg-accent-primary-bold px-m py-xs" data-color="secondary">
+<button className="outline-2 outline-interactive fg-accent-primary-bold px-xl py-s">
   Secondary
 </button>
 ```
@@ -203,8 +215,8 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 
 **After:**
 ```tsx
-<div className="bg-surface-default outline-1 outline-interactive p-m shadow-elevation-raised-muted">
-  <h3 className="text-body-l font-bold fg-primary-bold">Title</h3>
+<div className="bg-surface-default outline-1 outline-interactive p-xl shadow-elevation-raised-muted">
+  <h3 className="text-body-l fg-primary-bold">Title</h3>
   <p className="fg-primary-bold">Content</p>
 </div>
 ```
@@ -241,9 +253,9 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 
 **After:**
 ```tsx
-<div className="bg-info-muted outline-l-4 outline-info-bold p-m" data-color="info">
+<div className="bg-info-muted outline-2 outline-info-bold p-m" data-color="info">
   <div className="flex gap-s">
-    <InfoIcon className="icon-primary-default" />
+    <InfoIcon className="icon-info-bold" />
     <p className="fg-primary-bold">Info message</p>
   </div>
 </div>
@@ -263,10 +275,10 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 
 **After:**
 ```tsx
-<nav className="bg-surface-default outline-b-1 outline-interactive">
-  <div className="flex gap-m px-m py-s">
-    <a className="fg-accent-primary-bold hover:fg-primary-bold">Home</a>
-    <a className="fg-primary-bold hover:fg-primary-bold">About</a>
+<nav className="bg-surface-default outline-1 outline-static">
+  <div className="flex gap-l px-xl py-m">
+    <a className="fg-accent-primary-bold hover:fg-accent-primary-hover">Home</a>
+    <a className="fg-primary-muted hover:fg-primary-bold">About</a>
   </div>
 </nav>
 ```
@@ -282,7 +294,7 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 
 **After:**
 ```tsx
-<h1 className="text-header-xxl font-bold fg-primary-bold">Heading</h1>
+<h1 className="text-header-xxl fg-primary-bold">Heading</h1>
 <p className="text-body-m fg-primary-bold">Body text</p>
 <span className="text-body-s fg-primary-muted">Caption</span>
 ```
@@ -299,7 +311,7 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 **Before:**
 ```tsx
 <div className="shadow">Default</div>
-<div className="shadow-elevation-raised-mutedd">Medium</div>
+<div className="shadow-elevation-raised-muted">Medium</div>
 <div className="shadow-lg">Large</div>
 <div className="shadow-elevation-overlay-bold">Extra Large</div>
 ```
@@ -328,7 +340,7 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 ## Testing After Migration
 
 ```tsx
-// Test both themes
+// Test both themes (the light and dark variants match the class or data-theme)
 <div data-theme="light">
   {/* Component should look correct */}
 </div>
@@ -337,17 +349,15 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
   {/* Component should look correct */}
 </div>
 
-// Test all states
-<Button data-state="default">Default</Button>
-<Button data-state="hover">Hover</Button>
-<Button data-state="active">Active</Button>
-<Button data-state="disabled">Disabled</Button>
+// Test states with real interaction, or the defined state attributes
+<Button isDisabled>Disabled</Button>
+<Button data-pressed>Pressed</Button>
 
-// Test all color variants
+// Test the defined color variants
 <Alert data-color="info">Info</Alert>
-<Alert data-color="success">Success</Alert>
-<Alert data-color="warning">Warning</Alert>
-<Alert data-color="danger">Danger</Alert>
+<Alert data-color="normal">Normal</Alert>
+<Alert data-color="advisory">Advisory</Alert>
+<Alert data-color="critical">Critical</Alert>
 ```
 
 ## Common Pitfalls
@@ -358,8 +368,8 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 // ❌ Wrong - still using numeric
 <div className="p-4 gap-2">Content</div>
 
-// ✅ Correct - semantic scale
-<div className="p-m gap-xs">Content</div>
+// ✅ Correct - semantic scale (16px, 8px)
+<div className="p-l gap-s">Content</div>
 ```
 
 ### ❌ Using Tailwind Color Classes
@@ -393,3 +403,36 @@ How to convert vanilla Tailwind styling to `@accelint/design-foundation` convent
 // ✅ Correct - explicit design system shadow
 <Card className="shadow-elevation-raised-muted">Content</Card>
 ```
+
+## Design System (DS) to DTK
+
+DTK (`@accelint/design-toolkit`) replaced the older Design System, which used Vanilla Extract. DS is supported until removed and is not for new builds.
+
+### Process (strangler pattern)
+
+1. Run an investigative spike on the app's DS and any MUI usage.
+2. Add DTK next to DS. New code uses Tailwind and CSS modules; add no new Vanilla Extract styles.
+3. Replace Vanilla Extract styles with Tailwind throughout the app.
+4. Replace DS components with DTK components one feature or route at a time.
+5. Remove DS as a dependency.
+6. If MUI is present, replace its styles first and then its components, then remove it.
+
+Where DTK has no suitable component, build an encapsulated app-level component, or keep the legacy one with a `TODO`. Prefer DTK components over custom code for tooltips, clocks, coordinate fields, drawers, tables, dividers, skeletons, lists, and details lists.
+
+### Token map
+
+Examples of the Millipedia DS to DTK token map. Verify each name against `src/tokens/themes.css` before applying a mapping.
+
+| DS (`semanticColorVars`) | DTK |
+|--------------------------|-----|
+| `foreground.info` | `fg-info-bold` |
+| surface backgrounds | `bg-surface-default`, `bg-surface-raised`, `bg-surface-overlay` |
+| spacing | `xxs` through `oversized` |
+| headings | `text-header-xxl` through `text-header-xs` |
+| body text | `text-body-l` through `text-body-xxs` |
+
+For DTK 5.0.0 renamed tokens, read the DTK upgrade documentation and changelog for the migration path. Verify each renamed token against the installed package; do not copy a script path from an older repository layout.
+
+### Component overrides after migration
+
+DTK 12 `classNames` is an object keyed by slot. Slot names vary by component, so read the component's types instead of copying a key from another component.

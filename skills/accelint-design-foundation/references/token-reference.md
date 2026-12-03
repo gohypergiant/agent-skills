@@ -13,9 +13,8 @@ Complete catalog of design tokens in `@accelint/design-foundation`.
 /* Primitive - building block */
 --primitive-neutral-50: #ffffff;
 
-/* Semantic - contextual usage */
---bg-surface-default: var(--primitive-neutral-100, #eff1f2); /* light */
---bg-surface-default: var(--primitive-neutral-900, #151517); /* dark */
+/* Semantic - contextual usage, one declaration for both modes */
+--bg-surface-default: light-dark(var(--primitive-neutral-100, #eff1f2), var(--primitive-neutral-900, #151517));
 ```
 
 **Utility fallback chain:**
@@ -33,22 +32,30 @@ Complete catalog of design tokens in `@accelint/design-foundation`.
 
 ### Background Tokens (`bg-*`)
 
-Surface and interactive backgrounds:
+Surface and interactive backgrounds. Verified against `src/tokens/themes.css`:
 
 ```
-bg-surface-default        Primary surface color (page/card background)
-bg-surface-secondary      Secondary surface (nested panels)
-bg-surface-tertiary       Tertiary surface (deepest nesting)
-bg-surface-inverse        Inverted surface (tooltips, high contrast)
-bg-surface-raised         Raised/elevated surface
-bg-surface-hover          Hover state background
-bg-interactive-bold       Primary action background
-bg-interactive-muted      Secondary action background
-bg-info-muted             Info message background
-bg-normal-muted           Success message background
-bg-advisory-muted         Warning message background
-bg-critical-muted         Danger/error message background
+Surfaces
+bg-surface-default        Page and card background
+bg-surface-raised         Raised or elevated surface
+bg-surface-overlay        Overlay surface (popovers, dialogs)
+bg-surface-muted          De-emphasized surface
+
+Interactive
+bg-interactive-bold       Primary action (+ -hover, -pressed)
+bg-interactive-muted      Secondary action (+ -hover, -pressed)
+bg-interactive-disabled   Disabled control
+bg-accent-primary-*       Accent action: bold, hover, pressed, muted
+
+Status (each has bold, hover, pressed, muted)
+bg-info-*                 Informational
+bg-normal-*               Success / nominal
+bg-advisory-*             Warning / caution
+bg-serious-*              Serious
+bg-critical-*             Error / danger
 ```
+
+There is no `bg-surface-secondary`, `bg-surface-tertiary`, `bg-surface-inverse`, or `bg-surface-hover`. Use `bg-surface-raised` or `bg-surface-overlay` for elevation, and `bg-surface-muted` for de-emphasis.
 
 ### Foreground Tokens (`fg-*`)
 
@@ -56,40 +63,41 @@ Text and content colors:
 
 ```
 fg-primary-bold           Primary text (headlines, body text)
-fg-primary-muted          Subtle text (captions, metadata, secondary content)
-fg-inverse-bold           Inverted text (on dark backgrounds)
-fg-accent-primary-bold    Interactive text/links
-fg-info-bold              Info message text
-fg-normal-bold            Success message text
-fg-advisory-bold          Warning message text
-fg-critical-bold          Danger/error message text
+fg-primary-muted          Subtle text (captions, metadata)
+fg-inverse-bold           Text on bold or dark backgrounds
+fg-inverse-muted          Subtle text on bold or dark backgrounds
+fg-disabled               Disabled text
+fg-hover, fg-pressed      Generic interactive text states
+fg-accent-primary-*       Links and accent text: bold, hover, pressed
+fg-{info|normal|advisory|serious|critical}-*   Status text: bold, hover, pressed
+fg-a11y-on-accent         Accessible text on accent fills
+fg-a11y-on-utility        Accessible text on utility fills
 ```
 
 ### Icon Tokens (`icon-*`)
 
-Icon colors inherit from foreground tokens (same token names):
+`icon-*` utilities resolve the same token names as `fg-*` (`icon-primary-bold`, `icon-critical-bold`). There is no separate icon token set and no `icon-primary-default`.
 
 ```
 icon-primary-bold         Primary icon emphasis
 icon-primary-muted        Subtle icon color
-icon-inverse-bold         Inverted icon (on dark backgrounds)
+icon-inverse-bold         Icon on bold or dark backgrounds
 icon-accent-primary-bold  Interactive icon color
-icon-critical-bold        Error/danger icon color
+icon-critical-bold        Error or danger icon color
 ```
 
-**Note:** The `fg-*` utility classes automatically set `--icon-color`, so icons inherit text colors.
+The `fg-*` utility also sets `--icon-color`, so an icon inside colored text inherits it.
 
 ### Outline Tokens (`outline-*`)
 
-Outline/border colors:
+Outline colors:
 
 ```
-outline-interactive       Interactive outlines (buttons, inputs)
-outline-static            Static outlines (borders, dividers)
-outline-info-bold         Info state outline
-outline-normal-bold       Success state outline
-outline-advisory-bold     Warning state outline
-outline-critical-bold     Danger state outline
+outline-interactive       Interactive outlines (+ -hover, -pressed, -disabled)
+outline-static            Static outlines (dividers, containers)
+outline-accent-primary-*  Accent: bold, hover, pressed
+outline-mono-bold         Neutral emphasis (+ -hover, -pressed)
+outline-{info|normal|advisory|serious|critical}-*   Status: bold, hover, pressed
 ```
 
 ### Shadow Tokens (`shadow-*`)
@@ -129,14 +137,11 @@ text-button-l             Large button text
 
 Each size includes coordinated `font-size`, `line-height`, `letter-spacing`, and `font-weight`.
 
-### Font Weight
+Font weight is set by each `text-*` size. There are no separate `font-regular` or `font-bold` tokens. Font families are `font-primary` (Roboto Flex) and `font-display` (Roboto Mono).
 
-```
-font-regular             Regular weight (400)
-font-medium              Medium weight (500)
-font-semibold            Semibold weight (600)
-font-bold                Bold weight (700)
-```
+### Radius
+
+`rounded-none` (0), `rounded-small` (2px), `rounded-medium` (4px), `rounded-large` (8px), `rounded-round` (80px).
 
 ## Usage Examples
 
@@ -172,14 +177,14 @@ font-bold                Bold weight (700)
 **Status messages:**
 ```tsx
 <div className="bg-info-muted outline-1 outline-info-bold">
-  <Icon className="icon-primary-default" />
+  <Icon className="icon-info-bold" />
   <span className="fg-primary-bold">Info message</span>
 </div>
 ```
 
 ### Theme Adaptation
 
-All semantic tokens automatically adapt when theme changes:
+Semantic tokens are defined with CSS `light-dark()` and Foundation sets `color-scheme` from the active mode (Foundation 3.2+), so they follow the theme with no extra classes:
 
 ```tsx
 // No manual theme handling needed
@@ -198,16 +203,16 @@ All semantic tokens automatically adapt when theme changes:
 **When choosing a token:**
 
 1. **Identify element purpose** - Is this a surface, text, icon, or outline?
-2. **Determine hierarchy** - Primary, secondary, or tertiary emphasis?
-3. **Consider state** - Default, hover, active, disabled?
-4. **Check status** - Info, success, warning, danger?
+2. **Determine emphasis** - `bold` or `muted`?
+3. **Consider state** - Default, `hover`, `pressed`, `disabled`?
+4. **Check status** - `info`, `normal`, `advisory`, `serious`, `critical`?
 
-Example: "I need text color for a secondary heading"
+Example: "I need text color for a de-emphasized caption"
 → Purpose: text (`fg-*`)
-→ Hierarchy: secondary with emphasis (`secondary-bold`)
+→ Emphasis: muted
 → Result: `fg-primary-muted`
 
-Example: "I need background for a hover state on a surface"
+Example: "I need the hover background for a primary action"
 → Purpose: background (`bg-*`)
-→ State: hover on surface (`surface-hover`)
-→ Result: `bg-surface-hover`
+→ State: hover on interactive bold
+→ Result: `bg-interactive-bold-hover`

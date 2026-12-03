@@ -6,8 +6,8 @@
  * - Semantic color tokens that adapt to theme
  * - Semantic spacing scale (not numeric Tailwind)
  * - Outlines instead of borders
- * - Data attribute variants
- * - CSS layer hierarchy
+ * - Defined data attribute variants (color: info, normal, advisory, critical)
+ * - CSS layer hierarchy and animation tokens
  * - Inline classes ONLY for one-off overrides
  */
 
@@ -54,7 +54,7 @@ export function UserCard({
             <button
               onClick={onEdit}
               className={styles.primaryButton}
-              data-color="primary"
+              data-color="info"
               data-size={size}
             >
               Edit
@@ -64,7 +64,7 @@ export function UserCard({
             <button
               onClick={onDelete}
               className={styles.dangerButton}
-              data-color="danger"
+              data-color="critical"
               data-size={size}
             >
               Delete
@@ -82,9 +82,9 @@ type StatusBadgeProps = {
 
 // Hoist static maps outside component to avoid re-creation on every render
 const STATUS_COLOR_MAP = {
-  active: 'success',
-  inactive: 'danger',
-  pending: 'warning'
+  active: 'normal',
+  inactive: 'critical',
+  pending: 'advisory'
 } as const;
 
 const STATUS_LABEL_MAP = {
