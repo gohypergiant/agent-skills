@@ -1,586 +1,245 @@
 ---
 name: accelint-design-foundation
-description: Use when styling components or elements with @accelint/design-foundation or @accelint/design-toolkit packages, or when users say "style this", "add styling", "theme this component", "add colors", "add spacing", "CSS modules", "setup design foundation", "@variant", or when working with .module.css files. Provides opinionated Tailwind conventions including semantic tokens, custom spacing scale, outline-based borders, variant system, and CSS module setup guidance.
+description: Use when styling components with @accelint/design-foundation or @accelint/design-toolkit (DTK), including "style this", "theme this component", "add colors", "add spacing", "CSS modules", "@variant", "@reference", "light/dark mode", "ThemeProvider", "classNames override", animation or transition tokens, setting up design foundation or the Tailwind PostCSS plugin, "undefined variable" or "@variant not found" build errors, migrating from vanilla Tailwind, or migrating Design System (DS), Vanilla Extract, or MUI code to DTK. Not for @accelint/map-toolkit APIs.
 license: Apache-2.0
 metadata:
   author: accelint
-  version: "1.0.0"
+  version: "2.0.0"
 ---
 
 # Accelint Design Foundation
 
-Expert knowledge for styling with `@accelint/design-foundation` and `@accelint/design-toolkit` — opinionated Tailwind conventions that differ from vanilla implementations.
+Opinionated Tailwind 4 conventions for `@accelint/design-foundation` and `@accelint/design-toolkit` (DTK). Standard Tailwind knowledge is assumed. This skill covers where Accelint differs.
+
+## Scope and Version Check
+
+1. Read the project's `package.json` or lockfile for `@accelint/design-foundation`, `@accelint/design-toolkit`, and `@accelint/postcss-tailwind-css-modules` versions.
+2. Compare against the floors in [references/compatibility.md](references/compatibility.md). Below a floor, use the legacy note there instead of the guidance here.
+3. When the installed version is newer than the verified baseline in that file, check the package CHANGELOG before trusting any token, variant, or slot name below.
+
+**In scope:** styling, tokens, theming, CSS modules, variants, animation, DTK style overrides, and DS to DTK migration.
+
+**Out of scope:** `@accelint/map-toolkit` (MapTK) APIs and DTK component behavior (for example `Table` state props). MapTK only touches styling in two ways: map chrome uses the same tokens, and Foundation TypeScript tokens are deck.gl RGBA arrays (alpha 0 to 255) since 3.0.0, while CSS variables are unaffected.
 
 ## NEVER Do When Styling with Design Foundation
 
-- **NEVER use numeric spacing classes as first choice** - Strongly prefer the semantic scale: `p-xxs`, `gap-m`, `m-l`. Numeric classes like `p-4`, `gap-6` work with a 1:1 relationship (`p-1` = 1px, NOT 4px like vanilla Tailwind), but should only be used for rare cases where implementing non-conforming designs. The semantic scale provides design system consistency.
-- **NEVER use manual theme handling with raw color values** - Avoid `dark:bg-gray-900` or `className={theme === 'dark' ? 'bg-black' : 'bg-white'}`. Use semantic color classes like `bg-surface-default` and `fg-primary-bold` that automatically adapt to light/dark themes.
-- **NEVER use borders for sizing elements** - Use `outline` instead of `border` classes. Borders add to element dimensions (breaks layouts), while outlines overlay without affecting size. Elements should size consistently based on content and padding only.
-- **NEVER use arbitrary Tailwind variants** - Arbitrary values like `hover:[&>svg]:opacity-50` break the design system. Use supported React Aria variants or conditional class rendering with `clsx`.
-- **NEVER bypass CSS layers when styling components** - Use `@layer components.l1`, `@layer components.l2` for cascade hierarchy. Bypassing layers causes specificity wars and makes overrides unpredictable.
-- **NEVER use primitive/domain tokens as first choice** - Strongly prefer semantic tokens (`bg-surface-default`, `fg-primary-bold`) in components. The utility classes (`bg-*`, `fg-*`, `icon-*`, `outline-*`) provide fallback access to `domain-*` and `primitive-*` tokens for rare cases where designs go beyond the design system, but this should be exceptional. Semantic tokens provide theming flexibility and design system consistency.
-- **NEVER use inline Tailwind classes for component styling** - Component styles belong in CSS modules, not inline className props. Inline Tailwind should only be used for minor one-off overrides. Using inline classes for all component styling creates unmaintainable code and loses the benefits of CSS modules (scoping, organization, reusability).
-- **NEVER use multiple @apply directives in a single CSS rule** - Group all Tailwind classes into a single `@apply` statement. Multiple `@apply` directives prevent Tailwind IDE plugins from sorting classes and identifying issues. Write `@apply bg-surface-default outline-1 outline-interactive p-m;` not separate `@apply` lines.
-- **NEVER use attribute selectors for variants in CSS modules** - Use `@variant` directive blocks, not attribute selectors like `[data-size="small"]`. Write `@variant size-small { @apply p-s; }` not `.button[data-size="small"] { @apply p-s; }`. The `@variant` directive automatically applies styles when the matching data attribute is present.
-- **NEVER use Tailwind's default theme values** - The design foundation removes and replaces Tailwind defaults. Relying on default shadows, font sizes, or colors will break. Use only the semantic classes provided by the design system.
-- **NEVER omit @reference directive in CSS modules** - Every CSS module file must include `@reference '#globals';` (if custom entrypoint exists) or `@reference '@accelint/design-foundation/styles';` at the top. Without this, semantic tokens and @variant blocks are undefined, causing build errors.
-- **NEVER skip PostCSS configuration** - The `@accelint/postcss-tailwind-css-modules` plugin is required in `postcss.config.mjs`. Without it, named group selectors (like `group-hover/button:`) and @variant selectors fail to resolve in CSS modules.
-- **NEVER import clsx directly from 'clsx' package** - Always import from `@accelint/design-foundation/lib/utils` instead: `import { clsx } from '@accelint/design-foundation/lib/utils';`. The design foundation re-exports clsx with additional type support and design system integration. Importing directly bypasses these enhancements.
+- **NEVER use numeric spacing classes as first choice** - Prefer the semantic scale (`p-xxs`, `gap-m`, `m-l`). Numeric classes map 1:1 to pixels (`--spacing: 1px`, so `p-4` is 4px, not 16px) and are only for non-conforming designs.
+- **NEVER hand-roll theme switching** - No `dark:bg-gray-900` or `theme === 'dark' ? ... : ...` class logic. Semantic color tokens resolve through CSS `light-dark()` and `color-scheme`, so one class works in both themes.
+- **NEVER use borders to size or outline elements** - Use `outline-*`. Borders add to element dimensions; outlines do not.
+- **NEVER use arbitrary Tailwind variants or values** - No `hover:[&>svg]:opacity-50` or `gap-[13px]`. Use the defined variants (see [references/variant-system.md](references/variant-system.md)), theme tokens, or `clsx` with conditional classes.
+- **NEVER write unlayered component CSS** - Every rule in a CSS module goes inside `@layer components.l1` through `components.l5`. Unlayered rules beat all layered styles and cause specificity fights.
+- **NEVER reach for `primitive-*` or `domain-*` tokens first** - Use semantic tokens (`bg-surface-default`, `fg-primary-bold`). Primitive and domain fallbacks are for designs that genuinely exceed the system.
+- **NEVER style reusable components with inline Tailwind** - Component styles belong in CSS modules. Inline utilities are for one-off, app-level tweaks.
+- **NEVER use more than one `@apply` per rule** - Group classes into one `@apply` so Tailwind IDE tooling can sort and lint them.
+- **NEVER use attribute selectors for variants in CSS modules** - Use `@variant size-small { ... }`, not `.button[data-size="small"] { ... }`.
+- **NEVER hard-code animation durations or easings** - Use `--animation-duration-*` and `--animation-easing-*` tokens (Foundation 3.1+), and wrap motion in `motion-safe:`.
+- **NEVER use Tailwind's default theme values as if they were Foundation tokens** - Foundation resets the default color, font, radius, shadow, spacing, and text themes. Use the defined tokens and verify unusual utilities against the installed package.
+- **NEVER omit `@reference` in a CSS module** - Without it, tokens and `@variant` blocks are undefined.
+- **NEVER skip the PostCSS plugin** - `@accelint/postcss-tailwind-css-modules` is required for named `group/`, `peer/`, and `@variant` selectors in CSS modules.
+- **NEVER import `clsx` from `clsx` directly** - Import from `@accelint/design-foundation/lib/utils`. It is the same function re-exported as the single entry point, so behavior can change in one place.
+- **Do not casually override non-color theme tokens** - Project theme overrides conventionally go in `@layer theme`; color overrides are the supported customization path, while spacing, type, radius, and shadow overrides are discouraged because DTK components are built against them.
+- **NEVER add new Vanilla Extract styles to a project that uses DTK** - New code uses Tailwind and CSS modules. See the migration guide for retiring existing ones.
+- **NEVER pass a string to DTK `classNames` on DTK 12+** - It is an object keyed by slot name. Slot names are component-specific, so read the component's types.
+- **NEVER use `lib/vite`, `lib/webpack`, or `lib/css` for new setups** - They are deprecated in favor of the PostCSS plugin.
 
 ## Before Styling a Component, Ask
 
-Apply these tests to ensure styling aligns with the design system:
+### Theme compatibility
+- **Does this work in both modes?** Semantic tokens adapt automatically. Raw colors never do.
+- **Is the project wrapped in the theme provider?** DTK's `ThemeProvider` sets `color-scheme` and the `dark`/`light` class on `<html>` after hydration. Without it, or an equivalent manual mode class, CSS tokens resolve using the browser's default color scheme.
 
-### Theme Compatibility
-- **Will this work in both light and dark themes?** Use semantic color tokens that adapt automatically. Test by toggling between `@variant light` and `@variant dark`.
-- **Am I using raw color values?** If yes, replace with semantic tokens. Raw values don't theme.
+### Token selection
+1. **Purpose:** surface (`bg-*`), text (`fg-*`), icon (`icon-*`), outline (`outline-*`), shadow, or type.
+2. **Emphasis:** `bold` or `muted` (for example `fg-primary-bold`, `fg-primary-muted`).
+3. **State:** `hover`, `pressed`, `disabled` suffixes exist for interactive tokens (for example `bg-interactive-bold-hover`).
+4. **Status:** `info`, `advisory`, `normal`, `serious`, `critical`, plus `accent-primary`, `mono-*`, and `interactive`.
 
-### Token System
-- **Am I using the correct token type?** Strongly prefer semantic tokens (`bg-surface-default`, `fg-primary-bold`). Only use `domain-*` or `primitive-*` fallbacks for exceptional cases where design goes beyond the system.
-- **Is there a semantic token for this?** Check the token catalog first. If no semantic token exists and the design genuinely requires it, fallback to `domain-*` or `primitive-*` is acceptable but rare.
+`icon-*` utilities resolve the same names as `fg-*`: use `icon-primary-bold`, not a separate icon token set.
 
-### Token Selection Framework
-When choosing a token, follow this decision tree:
-1. **Identify element purpose** - Is this a surface, text, icon, or outline?
-2. **Determine hierarchy** - Primary, secondary, or tertiary emphasis?
-3. **Consider state** - Default, hover, active, disabled?
-4. **Check status** - Info, success, warning, danger?
+If a token name is not in [references/token-reference.md](references/token-reference.md), it probably does not exist. Check `packages/design-foundation/src/tokens/themes.css` in standard-toolkit before inventing one.
 
-**Example:** "I need text color for a primary heading"
-→ Purpose: text (`fg-*`)
-→ Hierarchy: primary with emphasis (`primary-bold`)
-→ Result: `fg-primary-bold`
+### Variants and overrides
+- **Can a defined variant express this?** `data-color="info"` plus `@variant color-info`. Valid color values are `info`, `mono-muted`, `mono-bold`, `accent`, `advisory`, `normal`, `serious`, `critical`.
+- **Am I overriding a DTK component?** Use `className` for the root and the `classNames` object for named slots. Do not write global CSS against DTK internals.
 
-**Example:** "I need background for an interactive button in hover state"
-→ Purpose: background (`bg-*`)
-→ State: interactive hover (`interactive-bold-hover`)
-→ Result: `bg-interactive-bold-hover`
+### Layout
+- **Do I need the edge to take layout space?** Outlines never do. Use borders only when the edge must participate in layout (table cells). The bare `outline` utility sets `outline-offset: -1px` to draw inside the box.
 
-### Spacing System
-- **Does this spacing value exist in the semantic scale?** Use `xxs/xs/s/m/l/xl/xxl/oversized` scale. If a value isn't in the scale, question whether it's needed or use the closest semantic value.
-- **Need a non-standard spacing value?** Numeric classes (`p-1`, `m-12`) work with 1:1 relationship (p-1 = 1px, NOT 4px), but only use for rare non-conforming design cases. Semantic scale is strongly preferred for consistency.
+## Setup
 
-### Variant Usage
-- **Can this be expressed with data attributes?** Use `data-color="info"` with supported variants instead of arbitrary classes.
-- **Am I overriding Design Toolkit components correctly?** Use `className` or `classNames` props, not custom CSS files.
+**Required for any project using Foundation or DTK.**
 
-### Layout Impact
-- **Will outlines work here or do I need borders?** Outlines work for most cases. Borders are only needed when the border must affect layout dimensions.
-
-### Styling Approach
-- **Should this be in CSS modules or inline?** Component styles belong in CSS modules (.module.css). Only use inline Tailwind classes for minor one-off overrides or adjustments.
-- **Is this a reusable component or one-off instance?** Reusable components require CSS modules. One-off instances can use inline classes for small tweaks.
-
-### Setup Verification
-- **Is PostCSS configured correctly?** Check that `@accelint/postcss-tailwind-css-modules` plugin is in `postcss.config.mjs`. Without it, named groups and @variant selectors won't work in CSS modules.
-- **Does every CSS module have @reference?** Each `.module.css` file must reference either `'#globals'` (custom entrypoint) or `'@accelint/design-foundation/styles'` at the top.
-- **Is the CSS entrypoint imported first?** Custom globals.css (or design-foundation/styles) must be the first import in the root layout.
-
-## Setup Requirements
-
-**CRITICAL: Design foundation requires specific PostCSS and CSS module configuration to work correctly.**
-
-### PostCSS Configuration
-
-Create or update `postcss.config.mjs` in project root:
+### 1. PostCSS
 
 ```javascript
+// postcss.config.mjs
 export default {
   plugins: {
     '@tailwindcss/postcss': {},
-    '@accelint/postcss-tailwind-css-modules': {}, // Required for CSS modules
+    '@accelint/postcss-tailwind-css-modules': {},
   },
 };
 ```
 
-**Why:** The `@accelint/postcss-tailwind-css-modules` plugin fixes named group resolution in CSS module selectors (e.g., `group-hover/button:`) and @variant selectors. Without it, these selectors fail to resolve correctly in CSS module files.
+### 2. Root stylesheet
 
-### Package.json Imports (If Custom CSS Entrypoint Exists)
+```css
+/* globals.css: import first in the root layout */
+@import '@accelint/design-foundation/styles';
+```
 
-If the project implements a custom CSS entrypoint for token/utility configuration:
+DTK 12 does not export a `./styles` subpath (it still exports component and provider subpaths). Import the Foundation stylesheet. DTK 12 ships component styles in CSS modules, so `@source` is optional and harmless rather than a required setup step. If a custom scanning setup needs it, add a path that matches the installed package layout. If older docs say `@import '@accelint/design-toolkit/styles'`, trust the package exports.
 
-```json
-{
-  "imports": {
-    "#globals": "./src/styles/globals.css"
+Color-only theme overrides go in `@layer theme`:
+
+```css
+@layer theme {
+  :root {
+    @variant light { --bg-surface-default: #fff; }
+    @variant dark { --bg-surface-default: #0b0d10; }
   }
 }
 ```
 
-**Purpose:** Allows CSS modules to reference the custom entrypoint via `@reference '#globals';`
+### 3. CSS modules
 
-### CSS Module Reference Pattern
-
-**Every CSS module file must include a reference directive:**
+Every `.module.css` file starts with the reference:
 
 ```css
-/* If project has custom CSS entrypoint (defined in package.json imports): */
-@reference '#globals';
-
-@layer components.l1 {
-  .button {
-    @apply px-m py-xs;
-  }
-}
-```
-
-```css
-/* If NO custom CSS entrypoint, reference design-foundation directly: */
 @reference '@accelint/design-foundation/styles';
-
-@layer components.l1 {
-  .button {
-    @apply px-m py-xs;
-  }
-}
 ```
 
-**Why:** The @reference directive imports the design system's tokens, utilities, and variant definitions. Without it, semantic tokens and @variant blocks are undefined.
+This is what every DTK component and the newest consumer apps use. A `#globals` alias (`package.json` `imports`) is optional, for projects that keep a custom entrypoint; point it at a file that itself imports the foundation stylesheet.
 
-### Custom CSS Entrypoint (Optional)
-
-If implementing custom tokens or utilities, create a CSS entrypoint (e.g., `src/styles/globals.css`):
-
-```css
-/* Import design foundation base */
-@import "@accelint/design-foundation/styles";
-
-/* Add custom token overrides or utilities here */
-@theme {
-  --custom-brand-color: #ff0000;
-}
-```
-
-**Then:** Import this file as the **first import** in your root layout component:
+### 4. Theme provider (DTK apps)
 
 ```tsx
-import './styles/globals.css'; // First import
-import { ReactNode } from 'react';
+'use client';
 
-export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html>{children}</html>;
-}
+import { ThemeProvider } from '@accelint/design-toolkit/providers/theme-provider';
+
+<ThemeProvider defaultMode="dark">{children}</ThemeProvider>
 ```
 
-## How to Use
+`defaultMode` is `'dark'` or `'light'` and defaults to `'dark'`. `onChange` fires on mode change. `overrides` changes the token object exposed by `useTheme().tokens`; it does not write CSS variables for utility classes. The context exposes `mode`, `tokens`, and `toggleMode(mode)`. The provider applies the HTML class and `color-scheme` after hydration; without it or an equivalent manual mode class, CSS tokens resolve using the browser's default color scheme.
 
-This skill uses **progressive disclosure** to minimize context usage:
+Setup details and a verification checklist are in [references/setup.md](references/setup.md).
 
-### 1. Start with Core Patterns (SKILL.md)
-Follow the styling patterns and token usage below for consistent implementation.
+## Progressive Disclosure
 
-### 2. Reference Token Catalog (AGENTS.md)
-Load [AGENTS.md](AGENTS.md) for quick reference of available tokens, spacing scale, and variant patterns.
+**MANDATORY loading triggers:**
 
-### 3. Load Detailed References as Needed
-
-**MANDATORY loading triggers** - Load these references in specific scenarios:
-
-**Setting up design foundation for the first time:**
-- **MANDATORY**: Load [references/setup.md](references/setup.md) (~8.9K) completely when user says "setup design foundation", "configure design foundation", "install design foundation", or encounters build errors like "undefined variable" or "@variant not found"
-- **Do NOT Load**: token-reference.md, variant-system.md, spacing-scale.md, migration-guide.md
-
-**Choosing tokens or understanding token hierarchy:**
-- **MANDATORY**: Load [references/token-reference.md](references/token-reference.md) (~6.5K) when uncertain which semantic token to use or when user needs complete token catalog
-- **Do NOT Load**: setup.md (unless build errors), migration-guide.md (unless migrating)
-
-**Working with @variant system or component variants:**
-- **MANDATORY**: Load [references/variant-system.md](references/variant-system.md) (~5.8K) when implementing data attribute variants or working with React Aria states
-- **Do NOT Load**: setup.md (unless build errors), migration-guide.md (unless migrating)
-
-**Understanding spacing scale or numeric fallbacks:**
-- **MANDATORY**: Load [references/spacing-scale.md](references/spacing-scale.md) (~8.5K) when confused about semantic vs numeric spacing or need complete spacing catalog
-- **Do NOT Load**: token-reference.md (unless also working with colors), setup.md (unless build errors)
-
-**Migrating from vanilla Tailwind:**
-- **MANDATORY**: Load [references/migration-guide.md](references/migration-guide.md) (~4.2K) when converting existing Tailwind code to design foundation conventions
-- **Do NOT Load**: Other references unless specific issues arise after migration
-
-**Troubleshooting build errors or setup issues:**
-- **MANDATORY**: Load [references/setup.md](references/setup.md) completely when encountering errors like "undefined variable", "@variant not found", "group-hover/button: not working"
-- **Do NOT Load**: Other references until setup is confirmed working
+- **First-time setup, or "undefined variable" / "@variant not found" errors:** load [references/setup.md](references/setup.md). Do not load the token or variant references yet.
+- **Unsure which token to use:** load [references/token-reference.md](references/token-reference.md).
+- **Writing or debugging `@variant` blocks or `data-*` attributes:** load [references/variant-system.md](references/variant-system.md).
+- **Spacing questions or numeric fallbacks:** load [references/spacing-scale.md](references/spacing-scale.md).
+- **Converting vanilla Tailwind, or moving DS, Vanilla Extract, or MUI code to DTK:** load [references/migration-guide.md](references/migration-guide.md).
+- **Any build, theming, or override symptom:** load [references/troubleshooting.md](references/troubleshooting.md).
+- **Version questions or upgrades:** load [references/compatibility.md](references/compatibility.md).
+- **Quick lookup of tokens and patterns:** load [AGENTS.md](AGENTS.md).
 
 ## Styling Patterns
 
-### CSS Modules for Component Styling
+### CSS modules with layers
 
-**Default approach: Component styles in CSS modules with @apply directives.**
-
-**user-card.module.css:**
 ```css
+@reference '@accelint/design-foundation/styles';
+
 @layer components.l1 {
-  /* ✅ Single @apply per rule - enables IDE plugin support */
   .card {
     @apply bg-surface-default outline-1 outline-interactive shadow-elevation-raised-muted p-m;
   }
 
-  .header {
-    @apply flex items-center justify-between mb-s;
-  }
-
   .title {
-    @apply fg-primary-bold text-body-l;
+    @apply fg-primary-bold text-header-s;
   }
 
-  .content {
-    @apply space-y-xs mb-m;
-  }
-
-  .email {
-    @apply fg-primary-bold text-body-m;
-  }
-
-  .role {
+  .meta {
     @apply fg-primary-muted text-body-s;
   }
-
-  .actions {
-    @apply flex gap-s;
-  }
-}
-
-/* ❌ Wrong - multiple @apply directives break IDE plugins */
-/*
-.card {
-  @apply bg-surface-default;
-  @apply outline-1 outline-interactive;
-  @apply shadow-elevation-raised-muted;
-  @apply p-m;
-}
-*/
-```
-
-**user-card.tsx:**
-```tsx
-import styles from './user-card.module.css';
-
-export function UserCard({ name, email, role }) {
-  return (
-    <article className={styles.card}>
-      <header className={styles.header}>
-        <h3 className={styles.title}>{name}</h3>
-      </header>
-      <div className={styles.content}>
-        <p className={styles.email}>{email}</p>
-        <p className={styles.role}>{role}</p>
-      </div>
-    </article>
-  );
 }
 ```
 
-**Inline classes only for one-off overrides:**
+### Layers
 
-```tsx
-// ✅ Correct - CSS module + inline override for specific instance
-<UserCard className="mb-xl" /> {/* One-off spacing adjustment */}
+The cascade order is declared by Foundation: `theme, base, components, components.l1 ... components.l5, utilities`. Higher numbers win.
 
-// ❌ Wrong - all styling inline
-<div className="bg-surface-default outline-1 outline-interactive shadow-elevation-raised-muted p-m">
-  <h3 className="fg-primary-bold text-body-l">{name}</h3>
-</div>
-```
+The package declares `components.l1` through `components.l5` in cascade order. DTK source primarily uses `l1` and `l2`, with limited `l3` usage; use a higher layer when a local composition needs to outrank a lower-layer component, and verify the package's current examples before assigning semantics to `l4` or `l5`. Keep variant and state styling inside the component's layer through `@variant`.
 
-**Conditional classes with clsx:**
+### Variants
 
-```tsx
-// ✅ Correct - import clsx from design foundation
-import { clsx } from '@accelint/design-foundation/lib/utils';
-import styles from './Button.module.css';
-
-export function Button({ variant, isActive }) {
-  return (
-    <button className={clsx(styles.button, isActive && styles.active)}>
-      Click me
-    </button>
-  );
-}
-
-// ❌ Wrong - importing directly from clsx package
-import clsx from 'clsx';
-```
-
-### Token Categories
-
-**Background tokens (`bg-*`):**
-- `bg-surface-default` - Primary surface (page/card background)
-- `bg-surface-raised` - Raised/elevated surface
-- `bg-interactive-bold` - Primary action background
-- `bg-info-muted` - Info message backgrounds
-- `bg-advisory-muted` - Warning message backgrounds
-- `bg-critical-muted` - Error/danger message backgrounds
-- `bg-normal-muted` - Success message backgrounds
-
-**Foreground tokens (`fg-*`):**
-- `fg-primary-bold` - Primary text (headlines, body text)
-- `fg-primary-muted` - Subtle text (captions, secondary content)
-- `fg-inverse-bold` - Text on dark/colored backgrounds
-- `fg-accent-primary-bold` - Interactive text/links
-- `fg-critical-bold` - Error/danger text
-
-**Outline tokens (`outline-*`):**
-- `outline-interactive` - Interactive outlines (buttons, inputs)
-- `outline-static` - Static outlines (borders, dividers)
-- `outline-info-bold` - Info state outlines
-- `outline-advisory-bold` - Warning state outlines
-- `outline-critical-bold` - Error/danger state outlines
-
-**Token fallback pattern:**
-```tsx
-// ✅ Preferred - semantic tokens
-<div className="bg-surface-default fg-primary-bold">Content</div>
-
-// ⚠️  Acceptable but rare - domain/primitive fallback for edge cases
-<div className="bg-domain-brand fg-primitive-blue-500">
-  {/* Use only when design exceeds system */}
-</div>
-
-// ❌ Wrong - using fallbacks when semantic tokens exist
-<div className="bg-primitive-neutral-100 fg-primitive-neutral-900">
-  {/* Should use bg-surface-default fg-primary-bold */}
-</div>
-```
-
-### Spacing Scale
-
-**Eight-step semantic scale:** `xxs` → `xs` → `s` → `m` → `l` → `xl` → `xxl` → `oversized`
-
-Think semantic meaning, not pixels. `m` means "medium for this context", not a specific pixel value.
-
-**CSS module usage:**
-```css
-.button {
-  @apply px-m py-xs; /* ✅ Semantic spacing - preferred */
-}
-
-.card {
-  @apply p-m space-y-s; /* ✅ Semantic scale for consistency */
-}
-
-/* ⚠️  Acceptable but rare - numeric fallback for edge cases */
-.nonStandardLayout {
-  @apply p-13; /* 13px exactly - use only for non-conforming designs */
-  /* Note: p-1 = 1px (not 4px like vanilla Tailwind) */
-}
-```
-
-**Spacing fallback pattern:**
-- **Preferred**: Use semantic scale (`p-m`, `gap-s`, `mb-l`)
-- **Fallback**: Numeric classes available with 1:1 relationship (p-1 = 1px, p-12 = 12px)
-- **When to use numeric**: Only for non-conforming designs where semantic scale doesn't fit
-
-### Outlines vs Borders
-
-**Prefer outlines** - they don't affect element dimensions.
-
-```css
-/* ✅ Correct - outline doesn't impact layout */
-.card {
-  @apply outline-1 outline-interactive;
-}
-
-/* ❌ Wrong - border adds to dimensions */
-.card {
-  @apply border-2 border-gray-300;
-}
-```
-
-**Use borders only when:**
-- Border must participate in layout (table cells)
-- Dimension impact is explicitly desired
-
-### Variant System
-
-**Use data attributes for component variants:**
-
-**Button.module.css:**
 ```css
 @layer components.l1 {
   .button {
     @apply px-m py-xs;
-  }
-}
-
-@layer components.l2 {
-  /* ✅ Use @variant blocks for conditional styling */
-  .button {
-    @variant color-info {
-      @apply bg-interactive-bold fg-inverse-bold;
-    }
 
     @variant color-critical {
-      @apply outline-2 outline-critical-bold fg-critical-bold;
+      @apply outline-critical-bold fg-critical-bold;
     }
 
     @variant size-large {
       @apply px-l py-s;
     }
+
+    @variant hover {
+      @apply bg-interactive-bold-hover;
+    }
+
+    @variant disabled {
+      @apply fg-disabled;
+    }
   }
 }
-
-/* ❌ Wrong - attribute selectors */
-/*
-.button[data-color="primary"] {
-  @apply bg-interactive-bold;
-}
-*/
 ```
 
-**Button.tsx:**
 ```tsx
-import styles from './Button.module.css';
-
-export function Button({ children, color = 'primary', size = 'medium' }) {
-  return (
-    <button
-      className={styles.button}
-      data-color={color}
-      data-size={size}
-    >
-      {children}
-    </button>
-  );
-}
+<button className={styles.button} data-color="critical" data-size="large">
 ```
 
-**Common variants:**
-- `data-color`: `info`, `success`, `warning`, `danger`
-- `data-size`: `small`, `medium`, `large`
-- `data-state`: `active`, `disabled`, `loading`
+React Aria state attributes (`data-hovered`, `data-pressed`, `data-focused`, `data-selected`, `data-disabled`, and others) are already mapped to the `hover`, `pressed`, `focus`, `selected`, and `disabled` variants. Do not invent a generic `data-state` attribute.
 
-### CSS Layer Hierarchy
+### Conditional classes
 
-**Always use layers in CSS modules:**
+```tsx
+import { clsx } from '@accelint/design-foundation/lib/utils';
+
+<div className={clsx(styles.row, { [styles.active]: isActive }, className)} />
+```
+
+### Animation
 
 ```css
-/* ✅ Correct - layered for predictable specificity */
 @layer components.l1 {
-  .base-styles { /* Base component styles */ }
-}
-
-@layer components.l2 {
-  .variant-styles { /* Variant styles */ }
-}
-
-@layer components.l3 {
-  .state-styles { /* State styles */ }
-}
-
-/* ❌ Wrong - no layers causes specificity issues */
-.component {
-  background: var(--bg-surface-default);
+  .panel {
+    @apply motion-safe:animate-fade-enter;
+    transition: opacity var(--animation-duration-fast) var(--animation-easing-standard);
+  }
 }
 ```
 
-**Layer order:** l1 (base) < l2 (variants) < l3 (states)
+Duration tokens: `instant` (0ms), `fast` (80ms), `normal` (160ms), `slow` (320ms). Easing tokens: `standard`, `decelerate` (entering), `accelerate` (exiting). `animate-fade-enter` and `animate-fade-exit` are built in. Many DTK components already animate (Accordion, Button, ComboboxField, Dialog, Drawer, Menu, Notice, Popover, Sidenav, Switch, Tooltip), so do not add a second animation on top.
 
-### Overriding Design Toolkit Components
-
-**Use className prop for overrides:**
+### Overriding DTK components
 
 ```tsx
-// ✅ Correct - override with inline class
-<DesignToolkitButton className="mb-l">
-  Action
-</DesignToolkitButton>
+// Root element
+<Button className="mb-l">Action</Button>
 
-// ✅ Correct - use classNames prop for internal elements
-<DesignToolkitButton classNames={{ icon: 'icon-override' }}>
-  Action
-</DesignToolkitButton>
+// Named slots (DTK 12+: object, not string). Slot keys vary per component.
+<Dialog classNames={{ overlay: styles.overlay, dialog: styles.dialog }}>
 ```
+
+Prefer CSS module classes in slot values for anything beyond a one-line tweak.
 
 ## Common Issues
 
-### Issue: "undefined variable --bg-surface-default"
-
-**Cause:** Missing @reference directive in CSS module.
-
-**Fix:** Add `@reference '#globals';` or `@reference '@accelint/design-foundation/styles';` at the top of the CSS module file.
-
-```css
-/* ✅ Correct */
-@reference '@accelint/design-foundation/styles';
-
-@layer components.l1 {
-  .card {
-    @apply bg-surface-default; /* Now defined */
-  }
-}
-```
-
-### Issue: "@variant directive not recognized"
-
-**Cause:** Missing @reference directive or PostCSS plugin not configured.
-
-**Fix 1:** Verify @reference directive exists at top of CSS module.
-
-**Fix 2:** Check `postcss.config.mjs` includes `@accelint/postcss-tailwind-css-modules` plugin:
-
-```javascript
-export default {
-  plugins: {
-    '@tailwindcss/postcss': {},
-    '@accelint/postcss-tailwind-css-modules': {}, // Add this
-  },
-};
-```
-
-### Issue: "group-hover/button: selector not working"
-
-**Cause:** Missing `@accelint/postcss-tailwind-css-modules` plugin.
-
-**Fix:** Add plugin to `postcss.config.mjs` (see above).
-
-### Issue: Styles not applying / tokens showing as raw values
-
-**Cause:** CSS entrypoint not imported or imported too late.
-
-**Fix:** Ensure globals.css (or `@accelint/design-foundation/styles`) is the FIRST import in root layout:
-
-```tsx
-// ✅ Correct order
-import './styles/globals.css'; // First
-import './other-styles.css';
-import Component from './Component';
-
-// ❌ Wrong order
-import Component from './Component';
-import './styles/globals.css'; // Too late
-```
-
-### Issue: "Cannot find module '#globals'"
-
-**Cause:** Missing package.json imports field or path incorrect.
-
-**Fix:** Add imports to package.json:
-
-```json
-{
-  "imports": {
-    "#globals": "./src/styles/globals.css"
-  }
-}
-```
-
-**Or** change @reference to direct path:
-
-```css
-@reference './styles/globals.css';
-```
-
-**Or** use design-foundation directly:
-
-```css
-@reference '@accelint/design-foundation/styles';
-```
+Symptoms and fixes (missing `@reference`, `@variant` not recognized, `group-hover/` not working, tokens as raw values, DTK classes not generated, wrong colors in one mode, string `classNames` type errors) are in [references/troubleshooting.md](references/troubleshooting.md).
 
 ## Important Notes
 
-- **Tailwind defaults are removed** - The design foundation resets Tailwind's default theme. Don't rely on any default values for colors, spacing, shadows, or typography. Only use what's explicitly defined in the design system.
-- **Semantic tokens are CSS variables** - All semantic tokens compile to CSS custom properties like `var(--bg-surface-default)`. They can be used in custom CSS when utilities aren't sufficient, but prefer utilities.
-- **Token fallback chain exists** - Utility classes (`bg-*`, `fg-*`, `icon-*`, `outline-*`) check semantic tokens first, then fall back to `domain-*` and `primitive-*` tokens. This fallback is intentional for rare cases where designs exceed the design system, but semantic tokens should be the default choice for consistency and theming.
-- **Spacing scale is semantic, not pixel-mapped** - Don't think "m = 16px". Think "m = medium spacing for this context". The scale adapts to different contexts (button padding vs section margin). Numeric classes work with 1:1 relationship (p-1 = 1px, NOT 4px), but are fallbacks for non-conforming designs only.
-- **Theme variants use @ directives** - The `@theme static` and `@variant light/dark` syntax is custom. Don't confuse with standard CSS media queries. Themes are applied via class/attribute on root element.
-- **Design Toolkit components are React Aria** - They use React Aria for accessibility. Don't fight the React Aria state management or variants. Work with `className` and `classNames` props.
-- **Setup is NOT optional** - The PostCSS plugin and @reference directives are required, not conveniences. Missing setup causes cryptic build errors ("undefined variable", "@variant not found"). Always verify setup before debugging styling issues.
+- **Tailwind defaults are removed.** Colors, fonts, radii, shadows, spacing, and text sizes all start from `initial`.
+- **Semantic tokens are CSS variables** (`var(--bg-surface-default)`) built with `light-dark()`, usable in custom CSS when no utility exists.
+- **The spacing scale is fixed pixels:** `xxs` 2, `xs` 4, `s` 8, `m` 12, `l` 16, `xl` 24, `xxl` 40, `oversized` 80, plus `none`. It is semantic by name, not context-adaptive.
+- **Light and dark variants** (`@variant light`, `@variant dark`) match the `.light`/`.dark` class or `data-theme` attribute. They are for color overrides, not for per-component theme logic.
+- **DTK components are React Aria Components.** Work with their state attributes and slots instead of fighting them.
+- **Setup is not optional.** The PostCSS plugin and `@reference` are required, not conveniences.

@@ -80,11 +80,7 @@ Component styles belong in CSS modules, not inline classes:
 @layer components.l1 {
   .button {
     @apply px-m py-xs bg-interactive-bold fg-inverse-bold;
-  }
-}
 
-@layer components.l2 {
-  .button {
     @variant color-critical {
       @apply outline-2 outline-critical-bold fg-critical-bold;
     }
@@ -147,7 +143,7 @@ The skill walks through the required configuration steps: adding the PostCSS plu
 
 > **Good to know:** Every CSS module needs `@reference '@accelint/design-foundation/styles';` at the top. Missing this causes "undefined variable" and "@variant not found" errors.
 
-> **Good to know:** Always import `clsx` from `@accelint/design-foundation/lib/utils`, not directly from the `clsx` package. The design foundation version includes additional type support.
+> **Good to know:** Always import `clsx` from `@accelint/design-foundation/lib/utils`, not directly from the `clsx` package. It is a plain re-export that gives the codebase one import point.
 
 > **Good to know:** Use single `@apply` statements per rule when possible. Multiple `@apply` directives in one rule break IDE plugin support for class sorting and validation.
 

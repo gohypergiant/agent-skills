@@ -171,7 +171,7 @@ import './styles/globals.css'; // Too late
 ```css
 /* ✅ Correct - semantic scale */
 .button {
-  @apply px-m py-xs; /* Semantic, adapts to context */
+  @apply px-m py-xs; /* Semantic scale: 12px / 4px */
 }
 
 /* ⚠️  Acceptable but rare - numeric with 1:1 relationship */
@@ -201,6 +201,54 @@ import './styles/globals.css'; // Too late
   @apply bg-white fg-black dark:bg-gray-900 dark:fg-white;
 }
 ```
+
+---
+
+## Issue: DTK component has no styles
+
+**First check:** DTK 12 has no `@accelint/design-toolkit/styles` export. Import `@accelint/design-foundation/styles`; DTK component styles ship as CSS modules.
+
+`@source` is optional for DTK 12 and is not the default fix. If a custom app setup does need it, add it after confirming the path and checking the package version.
+
+---
+
+## Issue: Colors wrong in one mode, or DTK ignores the theme
+
+**Cause 1:** App is not wrapped in `ThemeProvider`, so `color-scheme` and the `dark`/`light` class are never set.
+
+**Cause 2:** A theme override sits outside `@layer theme`, or overrides more than color tokens.
+
+**Cause 3:** Foundation is older than 3.2, so tokens are not built on `light-dark()`.
+
+**Fix:** Wrap the app in `ThemeProvider` from `@accelint/design-toolkit/providers/theme-provider`, put color overrides in `@layer theme` with `@variant light` and `@variant dark`, and check the Foundation version against `compatibility.md`.
+
+---
+
+## Issue: Type error when passing a string to `classNames`
+
+**Cause:** DTK 12 changed `classNames` from a string to an object keyed by slot.
+
+**Fix:** Pass an object. Slot names depend on the component, so read its prop types.
+
+```tsx
+<Dialog classNames={{ overlay: styles.overlay, dialog: styles.dialog }} />
+```
+
+---
+
+## Issue: Variant styles never apply
+
+**Cause:** The attribute value has no matching variant, for example `data-color="success"` or `data-state="active"`.
+
+**Fix:** Use a defined value: `data-color` accepts `info`, `mono-muted`, `mono-bold`, `accent`, `advisory`, `normal`, `serious`, `critical`. Use state variants (`hover`, `pressed`, `selected`, `disabled`, `pending`) rather than a generic `data-state`. See `variant-system.md`.
+
+---
+
+## Issue: Peer dependency or build errors after upgrading DTK
+
+**Cause:** DTK majors raise peer ranges (`react-aria-components`, `zod`, `@tanstack/react-table`) and Foundation's Tailwind floor.
+
+**Fix:** Read the DTK `CHANGELOG.md` between versions, install the listed peers, and align `@accelint/design-foundation` to the version DTK depends on.
 
 ---
 
@@ -235,6 +283,9 @@ When encountering issues, verify this setup checklist:
 - [ ] CSS entrypoint (`globals.css` or `@accelint/design-foundation/styles`) is imported FIRST in root layout
 - [ ] If using `#globals`, package.json has `imports` field with correct path
 - [ ] Using semantic tokens (`bg-surface-default`) not Tailwind defaults (`bg-gray-100`)
-- [ ] Using semantic spacing (`p-m`) not assuming 4px multiplier (`p-4` = 4px not 16px)
+- [ ] Using semantic spacing (`p-m` is 12px, `p-l` is 16px). Numeric classes are 1:1 pixels (`p-4` = 4px)
+- [ ] DTK projects: `@source` is used only when the app's scanning setup needs it
+- [ ] DTK projects: app is wrapped in `ThemeProvider` or applies a manual mode class
+- [ ] DTK 12+: `classNames` is an object, not a string
 - [ ] Single `@apply` statement per rule (not multiple)
 - [ ] Using `@variant` blocks not attribute selectors (`[data-size="small"]`)

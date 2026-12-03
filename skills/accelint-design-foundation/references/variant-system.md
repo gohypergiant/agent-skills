@@ -1,315 +1,159 @@
 # Variant System
 
-Custom variant system using data attributes for component state and styling in `@accelint/design-foundation`.
+Data-attribute variants for `@accelint/design-foundation`, defined as Tailwind `@custom-variant` rules in `src/variants/variants.css`. Use them through the `@variant` directive in CSS modules.
 
 ## How Variants Work
 
-Variants use `@custom-variant` CSS directive to create selectors from data attributes:
-
 ```css
-/* Definition */
+/* Foundation definition */
 @custom-variant color-info (&:where([data-color="info"]));
-
-/* Compiled to */
-.color-info\:bg-surface-default:where([data-color="info"]) {
-  background: var(--bg-surface-default);
-}
-
-/* Applied in HTML */
-<div data-color="info" class="color-info:bg-surface-default">
-  Info content
-</div>
 ```
-
-**Benefit:** Type-safe, reusable states without arbitrary Tailwind variants.
-
-## Available Variants
-
-### Color Variants
-
-Apply color context to components:
-
-```tsx
-data-color="info"        Info/informational context (blue)
-data-color="success"     Success context (green)
-data-color="warning"     Warning context (yellow)
-data-color="danger"      Danger/error context (red)
-data-color="neutral"     Neutral context (gray)
-data-color="primary"     Primary brand color
-data-color="secondary"   Secondary brand color
-```
-
-**Usage:**
-```tsx
-<Badge data-color="success">Active</Badge>
-<Alert data-color="warning">Warning message</Alert>
-<Button data-color="danger">Delete</Button>
-```
-
-### Size Variants
-
-Control component sizing:
-
-```tsx
-data-size="small"        Small variant (compact UI)
-data-size="medium"       Medium variant (default)
-data-size="large"        Large variant (prominent)
-```
-
-**Usage:**
-```tsx
-<Button data-size="small">Compact</Button>
-<Input data-size="large" />
-<Icon data-size="medium" />
-```
-
-### State Variants
-
-Component interaction states:
-
-```tsx
-data-state="active"      Active/selected state
-data-state="inactive"    Inactive/unselected state
-data-state="disabled"    Disabled state
-data-state="loading"     Loading state
-data-state="error"       Error state
-```
-
-**Usage:**
-```tsx
-<Tab data-state="active">Current Tab</Tab>
-<Button data-state="loading">Saving...</Button>
-<Input data-state="error" />
-```
-
-### Layout Variants
-
-Component layout modes:
-
-```tsx
-data-layout="horizontal" Horizontal arrangement
-data-layout="vertical"   Vertical arrangement
-data-layout="grid"       Grid arrangement
-data-layout="stack"      Stacked arrangement
-```
-
-**Usage:**
-```tsx
-<ButtonGroup data-layout="horizontal">
-  <Button>First</Button>
-  <Button>Second</Button>
-</ButtonGroup>
-```
-
-### Orientation Variants
-
-Directional variants:
-
-```tsx
-data-orientation="horizontal"  Horizontal orientation
-data-orientation="vertical"    Vertical orientation
-```
-
-**Usage:**
-```tsx
-<Slider data-orientation="vertical" />
-<Divider data-orientation="horizontal" />
-```
-
-### Position Variants
-
-Placement variants:
-
-```tsx
-data-position="top"      Top position
-data-position="right"    Right position
-data-position="bottom"   Bottom position
-data-position="left"     Left position
-data-position="center"   Center position
-```
-
-**Usage:**
-```tsx
-<Tooltip data-position="top">Hover text</Tooltip>
-<Popover data-position="right" />
-```
-
-## Styling with Variants
-
-### Basic Pattern
-
-```tsx
-// Component HTML
-<button data-color="primary" data-size="large">
-  Action
-</button>
-
-// CSS with variants
-@layer components.l1 {
-  .custom-button {
-    @apply px-m py-s;
-  }
-
-  .custom-button[data-size="large"] {
-    @apply px-l py-m;
-  }
-
-  .custom-button[data-color="primary"] {
-    @apply bg-interactive-bold fg-inverse-bold;
-  }
-}
-```
-
-### Combining Variants
-
-Multiple variants compose naturally:
-
-```tsx
-<Card
-  data-color="info"
-  data-size="large"
-  data-state="active"
->
-  Content
-</Card>
-```
-
-CSS matches all applicable variants:
-```css
-[data-color="info"] { /* info styles */ }
-[data-size="large"] { /* large styles */ }
-[data-state="active"] { /* active styles */ }
-```
-
-### Variant with Utility Classes
-
-```tsx
-// ✅ Correct - variants + utility classes
-<Button
-  data-color="primary"
-  data-size="large"
-  className="shadow-elevation-raised-muted"
->
-  Submit
-</Button>
-
-// ❌ Wrong - arbitrary Tailwind variants instead
-<Button className="data-[color=primary]:bg-blue-500 hover:[&>svg]:opacity-50">
-  Submit
-</Button>
-```
-
-## React Aria Integration
-
-Design Toolkit components use React Aria, which provides built-in data attributes:
-
-```tsx
-// React Aria automatically adds data attributes
-<Button>
-  {/* Results in data-hovered, data-pressed, data-focused when interactive */}
-  Click me
-</Button>
-
-// Style these states
-@layer components.l1 {
-  .custom-button[data-hovered] {
-    @apply bg-surface-hover;
-  }
-
-  .custom-button[data-pressed] {
-    @apply bg-surface-raised;
-  }
-}
-```
-
-**Common React Aria data attributes:**
-- `data-hovered` - Hover state
-- `data-pressed` - Press/click state
-- `data-focused` - Focus state
-- `data-focus-visible` - Keyboard focus (not mouse)
-- `data-disabled` - Disabled state
-- `data-selected` - Selected state (checkboxes, tabs)
-- `data-open` - Open state (modals, dropdowns)
-
-## Creating Custom Variants
-
-When built-in variants don't cover your needs:
 
 ```css
-/* Define custom variant in CSS */
-@custom-variant severity-critical (&:where([data-severity="critical"]));
+/* Your CSS module: needs @reference and the PostCSS plugin */
+@reference '@accelint/design-foundation/styles';
 
-/* Use in components */
 @layer components.l1 {
-  .alert[data-severity="critical"] {
-    @apply bg-critical-muted fg-inverse-bold outline-critical-bold;
+  .alert {
+    @variant color-info {
+      @apply bg-info-muted outline-info-bold;
+    }
   }
 }
 ```
 
 ```tsx
-// Apply in component
-<Alert data-severity="critical">
-  Critical alert message
-</Alert>
+<div className={styles.alert} data-color="info" />
 ```
+
+`@variant` applies the styles when the matching attribute is present. Do not write the attribute selector yourself. Variant order in `variants.css` affects specificity, and the package preserves it, so do not reorder definitions there.
+
+## Attribute Variants
+
+| Attribute | Values | Variant names |
+|-----------|--------|---------------|
+| `data-color` | `info`, `mono-muted`, `mono-bold`, `accent`, `advisory`, `normal`, `serious`, `critical` | `color-info`, `color-mono-muted`, `color-mono-bold`, `color-accent`, `color-advisory`, `color-normal`, `color-serious`, `color-critical` |
+| `data-size` | `xsmall`, `small`, `medium`, `large`, `xlarge` | `size-xsmall` through `size-xlarge` |
+| `data-layout` | `grid`, `stack`, `inline` | `layout-grid`, `layout-stack`, `layout-inline` |
+| `data-orientation` | `horizontal`, `vertical` | `orientation-horizontal`, `orientation-vertical` |
+| `data-elevation` | `raised`, `overlay` | `elevation-raised`, `elevation-overlay` |
+| `data-placement` | `left`, `right`, `top`, `bottom` (a space-separated list also matches) | `placement-left` through `placement-bottom` |
+| `data-extend` | same values as placement | `extend-left` through `extend-bottom` |
+| `data-push` | same values as placement | `push-left` through `push-bottom` |
+| `data-selection-mode` | `single`, `multiple` | `selection-single`, `selection-multiple` |
+| `data-sort-direction` | `ascending`, `descending` | `sort-ascending`, `sort-descending` |
+| `data-resizable-direction` | `left`, `right`, `both` | `resizable-left`, `resizable-right`, `resizable-both` |
+| `data-type` | `literal`, `year`, `month`, `day` | `type-literal`, `type-year`, `type-month`, `type-day` |
+
+Capability flags (presence only): `allows-removing`, `allows-sorting`, `allows-dragging`, `has-submenu`, `has-child-items`.
+
+There is no `success`, `warning`, `danger`, `primary`, `secondary`, or `neutral` color value. Use the status colors instead: `normal` for success-style, `advisory` for warning-style, and `critical` for error-style.
+
+## State Variants
+
+These match both the React Aria data attribute and the native pseudo-class or attribute, so they work on DTK components and plain elements.
+
+| Variant | Matches |
+|---------|---------|
+| `hover` | `[data-hovered]`, `:hover` |
+| `focus` | `[data-focused]`, `:focus` |
+| `focus-visible` | `[data-focus-visible]`, `:focus-visible` |
+| `focus-within`, `focus-visible-within` | descendant focus |
+| `pressed` | `[data-pressed]`, `:active` |
+| `selected` | `[data-selected]`, `:checked` |
+| `disabled`, `enabled` | `[disabled]`, `[data-disabled]` |
+| `invalid`, `required`, `optional`, `read-only` | form state |
+| `open`, `closed`, `expanded` | disclosure state |
+| `entering`, `exiting` | transition state |
+| `dragging`, `drop-target`, `resizing` | interaction state |
+| `indeterminate`, `placeholder-shown`, `empty`, `pending`, `unavailable`, `current`, `visited` | content and status state |
+| `selection-start`, `selection-end`, `outside-month`, `outside-visible-range`, `visible`, `viewable` | collection and calendar state |
+
+There is no generic `data-state="active|loading|error"` attribute. Express loading with `pending`, selection with `selected`, and errors with `invalid` or `data-color="critical"`.
+
+## Light and Dark
+
+`light` and `dark` variants match `.light`/`.dark` classes and `[data-theme]` attributes on the element or an ancestor. Use them for color overrides in `@layer theme`, not for per-component theming. Semantic tokens already follow the active mode.
+
+## Patterns
+
+### Size and color
+
+```css
+@reference '@accelint/design-foundation/styles';
+
+@layer components.l1 {
+  .badge {
+    @apply px-s py-xxs text-body-s;
+
+    @variant size-large {
+      @apply px-m py-xs text-body-m;
+    }
+
+    @variant color-critical {
+      @apply bg-critical-muted fg-critical-bold;
+    }
+  }
+}
+```
+
+### State
+
+```css
+@layer components.l1 {
+  .row {
+    @apply bg-surface-default;
+
+    @variant hover {
+      @apply bg-surface-raised;
+    }
+
+    @variant selected {
+      @apply bg-interactive-muted;
+    }
+
+    @variant disabled {
+      @apply fg-disabled;
+    }
+  }
+}
+```
+
+### Passing attributes
+
+```tsx
+import { clsx } from '@accelint/design-foundation/lib/utils';
+import styles from './badge.module.css';
+
+export function Badge({ color = 'info', size = 'medium', isPending, className, children }) {
+  return (
+    <span
+      className={clsx(styles.badge, className)}
+      data-color={color}
+      data-size={size}
+      data-pending={isPending || undefined}
+    >
+      {children}
+    </span>
+  );
+}
+```
+
+Boolean flags are present or absent, so pass `undefined`, not `false`. A `data-pending="false"` attribute still matches `[data-pending]`.
+
+## When No Variant Fits
+
+Do not add an attribute selector or an arbitrary variant. Use a conditional class through `clsx`, or propose a shared variant to the Foundation package.
 
 ## Anti-Patterns
 
-### ❌ Don't Use Arbitrary Variants
+```css
+/* Wrong: attribute selector */
+.badge[data-size="large"] { @apply p-m; }
 
-```tsx
-// ❌ Wrong - arbitrary Tailwind variant
-<div className="data-[color=info]:bg-blue-500">
-  Content
-</div>
+/* Wrong: arbitrary variant */
+.badge { @apply hover:[&>svg]:opacity-50; }
 
-// ✅ Correct - defined variant
-<div data-color="info" className="color-info:bg-surface-default">
-  Content
-</div>
-```
-
-### ❌ Don't Use Inline Styles for States
-
-```tsx
-// ❌ Wrong - inline styles
-<Button style={{ backgroundColor: isActive ? 'blue' : 'gray' }}>
-  Action
-</Button>
-
-// ✅ Correct - variant attribute
-<Button data-state={isActive ? 'active' : 'inactive'}>
-  Action
-</Button>
-```
-
-### ❌ Don't Create Variants for One-Off Styles
-
-```tsx
-// ❌ Wrong - variant for unique case
-<div data-special-snowflake="true">Content</div>
-
-// ✅ Correct - use className for one-offs
-<div className="bg-special-case">Content</div>
-```
-
-## Conditional Variant Application
-
-Use `clsx` for dynamic variants:
-
-```tsx
-import { clsx } from 'clsx';
-
-<Button
-  data-color={isDestructive ? 'danger' : 'primary'}
-  data-size={isCompact ? 'small' : 'medium'}
-  data-state={isLoading ? 'loading' : 'active'}
-  className={clsx(
-    'custom-class',
-    isHighlighted && 'outline-2'
-  )}
->
-  Action
-</Button>
+/* Wrong: no color-success variant exists */
+.badge { @variant color-success { @apply bg-normal-muted; } }
 ```
