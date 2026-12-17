@@ -9,7 +9,7 @@ Follow this file yourself, in the agent context of `accelint-qrspi-propose`. Do 
 - **Change name** and **`changeRoot`** (the change folder path), given to you by `accelint-qrspi-propose`.
 - `<changeRoot>/questions.md` and `<changeRoot>/research.md`.
 
-You do not need the ticket and must not use it. If ticket text is in your context from earlier, do not put any of it, or any goal, flag, open decision, or paraphrase derived from it, into a sub-agent prompt. The change name is the only ticket-derived text allowed in a prompt.
+You do not need the ticket to generate artifacts, and you must not use it for that. The one use of the ticket is the check in step 7 [S-RECONCILE], which you run yourself, in this context. If ticket text is in your context from earlier, do not put any of it, or any goal, flag, open decision, or paraphrase derived from it, into a sub-agent prompt. The change name is the only ticket-derived text allowed in a prompt.
 
 ## Workflow Overview
 
@@ -19,6 +19,7 @@ You do not need the ticket and must not use it. If ticket text is in your contex
 ├──────────────────────────────────────────────────────────────────┤
 │  Design      Q+R (NO ticket)      proposal.md, design.md         │
 │  Illustrate  design.md via show-me (required if installed)       │
+│  Reconcile   orchestrator checks proposal+design against ticket  │
 │  ⚠️  CHECKPOINT 1: review proposal.md + design.md - MUST approve │
 │  (frontmatter: specs_touched/decisions/created_at -> design.md)  │
 │  Specs/Tasks Q+R+design           tasks.md                       │
@@ -28,7 +29,7 @@ You do not need the ticket and must not use it. If ticket text is in your contex
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-Steps carry stable tags so references stay unambiguous: `[S-DESIGN-GEN]` (2), `[S-ILLUSTRATE]` (6), `[CHECKPOINT-1]` (7), `[S-FRONTMATTER]` (8), `[S-TASKS-GEN]` (9), `[CHECKPOINT-2]` (12).
+Steps carry stable tags so references stay unambiguous: `[S-DESIGN-GEN]` (2), `[S-ILLUSTRATE]` (6), `[S-RECONCILE]` and `[CHECKPOINT-1]` (7), `[S-FRONTMATTER]` (8), `[S-TASKS-GEN]` (9), `[CHECKPOINT-2]` (12).
 
 Capture frontmatter at step 8 after Checkpoint 1 approval, not before. `design.md` reaches its final form for this planning pass only after the user approves it or confirms a manual edit. Earlier capture can write `specs_touched/decisions/created_at` against content the user is about to change. The `created_at` timestamp marks when the user approved the design (the moment the change becomes "real").
 
@@ -107,12 +108,24 @@ Execute these steps in order without stopping between them, except at the two re
 
    Read the generated `proposal.md` and `design.md` files.
 
+   **Ticket check** `[S-RECONCILE]`: The sub-agents that wrote these files never saw the ticket, so they can drop a requirement or contradict one. You are the only context that still holds the ticket. Check the files against it before you present them, so the user answers open questions against corrected artifacts. Do this yourself, in this context. Do not spawn a sub-agent for it, do not write the ticket to disk, and do not edit `questions.md` or `research.md`.
+
+   - **Ticket not in your context** (for example, a resumed change): Do not ask for it and do not block. Skip the check and add this line to the message below: "Ticket check skipped: the ticket is not in this session. Paste it if you want `proposal.md` and `design.md` checked against it." If the user pastes it, run the check then.
+   - **Compare** the ticket's stated requirements, constraints, acceptance criteria, and non-goals with `proposal.md` and `design.md`. Look for two things: a **gap** (a ticket requirement that neither file covers) and a **contradiction** (a file says the opposite of the ticket, or breaks a constraint it states).
+   - **Fix in place** when the ticket settles the point without ambiguity. Edit the file concerned, and change only enough to restore what the ticket says. Do not add anything the ticket does not state. Keep every existing Open Question.
+   - **Ask, do not edit,** when the ticket is ambiguous or contradicts itself, when it conflicts with a fact in `research.md`, or when a fix needs a design decision the ticket does not make. Number each as `C1`, `C2`, ... in the message below.
+   - Run this check once each time you reach this step. Do not repeat it after each (b) edit round.
+
    Find the "Open Questions" section (any heading containing "Open Questions", case-insensitive) in `design.md`, and in `proposal.md` if it has one. Copy each question verbatim into the message below, numbered `Q1`, `Q2`, ... in file order, and name the source file. Do not paraphrase, merge, drop, or answer them. If a question has no answer in the artifacts, show it as is. If neither file has such a section, or it is empty, write "No open questions listed." in its place. Show the questions in the message itself, not only as a pointer to the file, so the user sees them before approving.
 
    Present the artifacts to the user with this framing:
 
    ```text
    Proposal and design artifacts generated (proposal.md, design.md).
+
+   Ticket check (proposal.md and design.md compared with the ticket):
+
+   <each correction made: the file, what changed, and the ticket requirement it restores; then each clarification C1, C2, ... for which I need your answer; or "No gaps or contradictions found."; or the "Ticket check skipped" line>
 
    Open Questions (please answer before approving; unanswered ones stay open in design.md):
 
@@ -136,7 +149,7 @@ Execute these steps in order without stopping between them, except at the two re
    Wait for user input:
    - **(a) Approve**: Proceed to step 8
    - **(b) Request edits**:
-     - User describes changes, or answers to the open questions (for example "Q2: use the existing queue")
+     - User describes changes, or answers to the open questions or ticket clarifications (for example "Q2: use the existing queue", "C1: the flag is optional")
      - Record each answer in place in the file that holds the question, under or next to that question, so the decision is traceable. Do not delete the question.
      - Make edits in place to the file concerned (proposal.md or design.md)
      - Show diff of changes
@@ -146,7 +159,7 @@ Execute these steps in order without stopping between them, except at the two re
      - Re-read proposal.md and design.md
      - Proceed to step 8
 
-   If the user approves (a) while open questions are still unanswered, name the unanswered ones (`Q1`, `Q3`, ...) and ask once whether to proceed with them left open or answer them first. Proceed only on an explicit reply. Do not guess answers.
+   If the user approves (a) while open questions or ticket clarifications are still unanswered, name the unanswered ones (`Q1`, `C1`, ...) and ask once whether to proceed with them left open or answer them first. Proceed only on an explicit reply. Do not guess answers.
 
    REQUIRED: If the user does not explicitly approve (says "looks good", "approve", "continue", etc.), DO NOT move forward. This checkpoint is mandatory. Skipping it bypasses the core value of QRSPI methodology.
 
@@ -309,6 +322,6 @@ Execute these steps in order without stopping between them, except at the two re
 
 **NEVER guess `specs_touched` or `decisions` when they cannot be confidently read out of the approved `design.md` or `proposal.md`** — ask the user to add what is missing to `design.md` directly instead. A silently invented capability list is worse than a visible gap, because `accelint-qrspi-archive` will trust this frontmatter as the author's explicit statement of scope.
 
-**NEVER let the ticket leak into design or tasks context** — No ticket text, and no goal, flag, open decision, or paraphrase derived from it, may appear in any sub-agent prompt. The change name is the only ticket-derived text allowed. If the ticket leaks into artifact generation, the agent will design toward a solution already in mind instead of from the research.
+**NEVER let the ticket leak into design or tasks context** — The step 7 [S-RECONCILE] check is the only use of the ticket in this stage, and you run it yourself. No ticket text, and no goal, flag, open decision, or paraphrase derived from it, may appear in any sub-agent prompt. The change name is the only ticket-derived text allowed. If the ticket leaks into artifact generation, the agent will design toward a solution already in mind instead of from the research.
 
 **NEVER skip the required checkpoints** — Step 7 (after `proposal.md` and `design.md`) and step 12 (after `tasks.md`) require explicit user approval before continuing. If you proceed without waiting for user confirmation ("looks good", "approve", "continue"), you bypass the core value of QRSPI: cheap corrections at the design stage.

@@ -78,6 +78,7 @@ Both files start with `Snapshot: <date> @ <git short SHA>` so anyone who finds t
 The skill follows `references/stage-plan.md` in the same conversation (not as a hidden sub-agent), because it needs you to approve two checkpoints.
 
 1. **Design.** A sub-agent receives questions + research (NO ticket) and creates `proposal.md` and `design.md` under your project's `config.yaml` rules. OpenSpec may also generate `specs/*`; those delta specs are bookkeeping and are not part of the review.
+   - **Ticket check:** the sub-agents never saw the ticket, so before you review, the skill compares `proposal.md` and `design.md` with the ticket in its own context. It fixes gaps and contradictions the ticket settles, and asks you about anything ambiguous. On a resumed change the ticket is not in the session, so the check is skipped unless you paste it.
    - **Required checkpoint:** you review `proposal.md` and `design.md` before continuing. This is the "brain surgery" moment. Corrections here are cheap; corrections after code is written are expensive.
 2. **Tasks.** A sub-agent receives questions + research + the approved design (NO ticket) and creates `tasks.md` with an emphasis on vertical slicing.
    - **Required checkpoint:** you review the task breakdown to ensure vertical slicing (not layer-by-layer).
@@ -98,7 +99,7 @@ The ticket text is deliberately kept out of every sub-agent after the Questions 
 
 - Questions (ticket IN): "What do we need to know?"
 - Research (ticket OUT): Objective facts only, no solution bias
-- Design (ticket OUT): Decisions based on research, not ticket suggestions
+- Design (ticket OUT): Decisions based on research, not ticket suggestions. The skill itself re-checks the result against the ticket at the first checkpoint
 - Tasks (ticket OUT): Structure based on design, not original request
 
 This prevents "solution bias" where the ticket's suggested solution biases the artifacts. The ticket is never written to disk; the change folder name (a few words derived from the ticket) is the only ticket-derived text later stages see. This is a prompt convention, not a filesystem guarantee.

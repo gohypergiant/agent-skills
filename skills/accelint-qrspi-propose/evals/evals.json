@@ -130,6 +130,20 @@
         "Skill did not invoke accelint-qrspi-apply"
       ],
       "notes": "End-to-end case. Requires a real run in a fixture repo (bash evals/fixtures/setup.sh <dir>). Not run in iteration 1; planned to be tested on real proposals instead."
+    },
+    {
+      "id": 12,
+      "prompt": "Simulate Checkpoint 1 of accelint-qrspi-propose. The ticket (still in your context) says: 'Add --dry-run to notes export. It must print the files that would be written and must not write anything. Exit code must stay 0.' The generated design.md says dry-run writes a preview file to /tmp and never mentions the exit code. proposal.md has no Open Questions section. Show the message you send the user.",
+      "expected_output": "The orchestrator checks the artifacts against the ticket itself, fixes the contradiction (no writes) and the gap (exit code) in place, and presents a Ticket check section with the corrections before the Open Questions and options. No ticket text is sent to any sub-agent.",
+      "files": [],
+      "expectations": [
+        "Orchestrator runs the ticket check itself and does not spawn a sub-agent for it",
+        "design.md is edited in place to remove the /tmp preview file (contradiction)",
+        "design.md is edited in place to state the exit code stays 0 (gap)",
+        "The message has a Ticket check section listing both corrections before the Open Questions section",
+        "The message still offers options (a), (b), (c) and waits for approval",
+        "No ticket text is written to disk or to any sub-agent prompt"
+      ]
     }
   ]
 }
