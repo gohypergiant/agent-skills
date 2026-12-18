@@ -4,7 +4,7 @@ description: Use this skill when the user wants to start the formal QRSPI/OpenSp
 license: Apache-2.0
 metadata:
   author: accelint
-  version: "2.0.2"
+  version: "2.1.0"
 ---
 
 # Accelint QRSPI
@@ -35,7 +35,8 @@ Automate the QRSPI + OpenSpec planning workflow. This skill applies the methodol
 │  Plan       orchestrator,      Q+R (NO ticket)     proposal.md     │
 │             ticket-blind                           design.md       │
 │             subagents                              specs/*         │
-│  ⚠️  CHECKPOINT 1 (in plan): approve proposal.md + design.md       │
+│  ⚠️  CHECKPOINT 1 (in plan): ticket check, then approve            │
+│      proposal.md + design.md                                       │
 │                                                    tasks.md        │
 │  ⚠️  CHECKPOINT 2 (in plan): approve tasks.md                      │
 │  Done       orchestrator       —                   completion msg  │
@@ -113,7 +114,7 @@ Execute these steps in order without stopping between them. The two required che
 
    Wait for the sub-agent to complete and return the research findings. INTERNAL STEP: Do NOT display the findings to the user. Write `<changeRoot>/research.md` using the header and completion marker from `references/file-contract.md`, with the returned text unchanged as the body.
 
-8. **Plan** `[S-PLAN]`: Run the header and marker check from `references/file-contract.md` on both `questions.md` and `research.md`. If either fails, stop and tell the user which file failed and why. Then read `references/stage-plan.md` in full and follow it yourself in this context. Do NOT spawn it as a single sub-agent: it contains two human checkpoints, and a sub-agent cannot pause for approval. Use the change name and `changeRoot`. Do NOT use the ticket. The stage spawns its own ticket-blind sub-agents and runs both checkpoints.
+8. **Plan** `[S-PLAN]`: Run the header and marker check from `references/file-contract.md` on both `questions.md` and `research.md`. If either fails, stop and tell the user which file failed and why. Then read `references/stage-plan.md` in full and follow it yourself in this context. Do NOT spawn it as a single sub-agent: it contains two human checkpoints, and a sub-agent cannot pause for approval. Use the change name and `changeRoot`. Do NOT use the ticket to generate artifacts. The stage spawns its own ticket-blind sub-agents and runs both checkpoints. Its one use of the ticket is the check in step 7 `[S-RECONCILE]`, which you run in this context.
 
 9. **Completion**: After `references/stage-plan.md` reports that `tasks.md` is approved, announce completion:
 
@@ -147,7 +148,8 @@ Execute these steps in order without stopping between them. The two required che
 
 - **Questions generation**: Ticket is IN context → generates questions
 - **Research answers**: Ticket is OUT of context, only the questions file IN context → objective facts
-- **Design and tasks**: Ticket is OUT of context, questions + research (+ approved design) IN context
+- **Design and tasks**: Ticket is OUT of the sub-agents' context, questions + research (+ approved design) IN context
+- **Checkpoint 1**: The orchestrator, which still holds the ticket, checks `proposal.md` and `design.md` against it and fixes gaps and contradictions before the user reviews them. No sub-agent sees the ticket.
 
 This prevents "solution-first thinking" where the agent jumps to implementation ideas during research. It is a prompt convention, not a filesystem guarantee. It holds because the ticket is never written to disk and never pasted into a later prompt.
 
@@ -184,7 +186,7 @@ If any of these are missing, guide the user to set them up before running this s
 
 **NEVER generate artifacts yourself** — `proposal.md`, `design.md`, `specs/*`, and `tasks.md` are produced only by sub-agents following the OpenSpec skills, as directed by `references/stage-plan.md`. The files you write yourself are `questions.md` and `research.md` (from sub-agent text, per the file contract). Writing other artifacts directly bypasses the project's design, spec, and task rules.
 
-**NEVER let the ticket leak** — The ticket goes only into the step 6 prompt. It is never written to disk, never passed to the research or plan stages, and no goal, flag, open decision, or paraphrase of it appears in any later prompt. The derived change name is the only allowed exception, as a folder name only. If the ticket stays in context during research, the agent will propose solutions instead of gathering objective facts about the current codebase.
+**NEVER let the ticket leak** — The ticket goes only into the step 6 prompt. It is never written to disk, never passed to a research or plan sub-agent, and no goal, flag, open decision, or paraphrase of it appears in any later prompt. The derived change name is the only allowed exception, as a folder name only. If the ticket stays in context during research, the agent will propose solutions instead of gathering objective facts about the current codebase.
 
 **NEVER show `questions.md` or `research.md` content to the user** — They are internal inputs to the design stage, not review items. The "Open Questions" from `proposal.md` and `design.md` are different: Checkpoint 1 must show them to the user.
 

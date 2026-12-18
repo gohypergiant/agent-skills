@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.1.0] - 2026-10-19
+
+### Trigger
+- No change. The `description` is unchanged.
+
+### Added
+- `references/stage-plan.md` step 7: new `[S-RECONCILE]` ticket check before Checkpoint 1 is presented. The orchestrator, which still holds the ticket, compares `proposal.md` and `design.md` with it, fixes gaps and contradictions the ticket settles, and lists ambiguous or research-conflicting points as numbered clarifications (`C1`, `C2`, ...) in the checkpoint message. Reason: the design sub-agents never see the ticket, so they could drop or contradict requirements, and users had to ask for this check by hand.
+- Skipped, without blocking or asking for the ticket, when the ticket is not in context (resumed change).
+- Unanswered clarifications are handled like unanswered Open Questions at approval.
+
+### Changed
+- `SKILL.md` and `references/stage-plan.md`: ticket-isolation wording now says no sub-agent sees the ticket and names the step 7 check as the only orchestrator use. The ban on ticket text in any sub-agent prompt, on writing it to disk, and on editing `questions.md` or `research.md` is unchanged.
+
 ## [2.0.2] - 2026-10-18
 
 ### Trigger
