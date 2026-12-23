@@ -2,6 +2,11 @@
 
 All notable changes to this skill are documented in this file.
 
+## [1.8.0] - 2026-12-23
+
+### Added
+- **Explicit-procedure adherence rule** — Added a template rule in `assets/template.md` requiring agents to follow explicit procedures (ordered steps, "never"/"always" rules, required delegation, named commands or skills) as written, and to stop and ask before deviating rather than reporting afterwards.
+
 ## [1.7.0] - 2026-09-04
 
 ### Changed
