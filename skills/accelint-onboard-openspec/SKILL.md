@@ -4,7 +4,7 @@ description: Interactively onboard a project to OpenSpec by running a structured
 license: Apache-2.0
 metadata:
   author: accelint
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 # Onboard OpenSpec
@@ -554,7 +554,7 @@ context: |
   - Return values:   Return zero values (empty array, empty string, 0, false) instead of null/undefined
   - Leaf functions:  Leaf functions (bottom of call stack) should be pure — same inputs produce same outputs, no side effects. Centralize state manipulation in parent/orchestrator functions.
   - Type safety:     Avoid `any` (use `unknown` or generics); avoid `enum` (use `as const` objects); use `type` over `interface`
-  - Immutability:    Prefer `const`, immutable data structures, pure functions
+  - Immutability:    Treat variables, parameters, fields and collections as immutable by default; make something mutable only when it has a real need (an accumulator that is pushed to, a cache, state that changes by design, or an API that requires a mutable type). TypeScript does not do this for you, so write it: `readonly T[]`, `ReadonlySet`, `ReadonlyMap` (not `Object.freeze` or `as const`). Widen parameters to readonly forms and narrow return types and fields; producers keep a local mutable accumulator and return it as the readonly type. Never cast or copy defensively just to satisfy a readonly type; if it does not compile, the code is mutating it or an API needs a mutable type, so stop and decide. Prefer `const` and pure functions.
   - Documentation:   Comprehensive JSDoc for all exported code (@param, @returns, @template, @example)
   - Order:           Internal functions, variables and types should be defined before they are used (internal/export types -> internal/export constants -> internal/export functions)
   - Parameter order: Data-last ordering — place the data being operated on as the final parameter. Enables partial application and composition.
