@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0] - 2026-12-23
+
+### Changed
+- **Immutability coding standard expanded** — replaced the one-line "Prefer `const`, immutable data structures, pure functions" guidance in the default `config.yaml` template with immutable-by-default guidance: mutable only with real need, `readonly T[]` / `ReadonlySet` / `ReadonlyMap` (not `Object.freeze` or `as const`), widen parameters and narrow returns, and no defensive casts or copies to satisfy readonly types.
+
+### Version
+- Bumped from 1.5.0 → 1.6.0
+
 ## [1.5.0] - 2026-07-10
 
 ### Added
