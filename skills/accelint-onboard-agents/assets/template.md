@@ -49,7 +49,8 @@ If the `openspec-` and `accelint-qrspi-propose` skills are available:
 
 - Prefer the simplest approach that fits existing patterns.
 - Avoid over-engineering and avoid changing unrelated code.
-- Use specialized or delegated workflows only when they materially help. Avoid duplicated work and conflicting parallel edits.
+- Use specialized or delegated workflows only when they materially help.
+- Avoid duplicated work and conflicting parallel edits.
 - When a skill or the user gives an explicit procedure (an ordered list of steps, a "never" or "always" rule, a required delegation such as "always use a subagent", or a named command or skill to invoke), follow it as written. Do not replace a step with a faster or equivalent approach, and do not skip one because the batch is small. If a step looks unnecessary or wrong, stop and ask before deviating, and wait for the answer. Reporting a deviation afterwards is not a substitute for asking first. If you cannot follow a step (tool missing, prompt you cannot answer), say so and ask instead of improvising.
 - When repository-specific commands or tools matter, use the preferred entry points below instead of ad hoc alternatives.
 
